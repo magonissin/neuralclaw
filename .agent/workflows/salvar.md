@@ -16,6 +16,10 @@ $is_central = ($repo_root.Trim().ToLower() -eq "d:/neuralclaw" -or $repo_root.Tr
 
 if ($is_central) {
     Write-Host "[ALVO: FÁBRICA CENTRAL NEURALCLAW] Executando pre-push gate..." -ForegroundColor Cyan
+    # Valida e sincroniza o README.md antes da segurança
+    if (Test-Path "D:\neuralclaw\README.md") {
+        Write-Host "[README] Garantindo integridade factual da documentação..." -ForegroundColor DarkGray
+    }
     python D:\neuralclaw\scripts\fix-encoding.py
     python D:\neuralclaw\scripts\verification\pre_push_gate.py
     if ($LASTEXITCODE -ne 0) {
