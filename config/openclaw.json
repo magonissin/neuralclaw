@@ -1,0 +1,71 @@
+{
+  "wizard": {
+    "lastRunAt": "2026-04-08T11:52:17.946Z",
+    "lastRunVersion": "2026.3.23-2",
+    "lastRunCommand": "doctor",
+    "lastRunMode": "local"
+  },
+  "agents": {
+    "defaults": {
+      "model": "google/gemini-2.5-flash-lite",
+      "workspace": "~/.openclaw/workspace",
+      "sandbox": {
+        "mode": "non-main"
+      }
+    },
+    "list": [
+      {
+        "id": "orchestrator",
+        "workspace": "./workspaces/orchestrator",
+        "tools": {
+          "deny": [
+            "knowledge_search",
+            "browser"
+          ]
+        }
+      },
+      {
+        "id": "researcher",
+        "workspace": "./workspaces/researcher"
+      },
+      {
+        "id": "writer",
+        "workspace": "./workspaces/writer"
+      }
+    ]
+  },
+  "commands": {
+    "native": "auto",
+    "nativeSkills": "auto",
+    "restart": true,
+    "ownerDisplay": "raw"
+  },
+  "session": {
+    "agentToAgent": {
+      "maxPingPongTurns": 5
+    }
+  },
+  "channels": {
+    "telegram": {
+      "enabled": true,
+      "dmPolicy": "pairing",
+      "groupPolicy": "allowlist",
+      "streaming": "partial"
+    }
+  },
+  "gateway": {
+    "port": 18789,
+    "mode": "local",
+    "auth": {
+      "token": "antigravity2026"
+    }
+  },
+  "memory": {},
+  "plugins": {
+    "entries": {}
+  },
+  "meta": {
+    "lastTouchedVersion": "2026.3.23-2",
+    "lastTouchedAt": "2026-04-08T11:52:18.078Z"
+  }
+}

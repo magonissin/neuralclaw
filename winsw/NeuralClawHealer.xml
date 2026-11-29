@@ -1,0 +1,12 @@
+<service>
+  <id>NeuralClawHealer</id>
+  <name>NeuralClaw Predictive Healer</name>
+  <description>Anticorpo Autonomo de Auto-Ressurreicao Inteligente (Titaniun Doctrine)</description>
+  <executable>%USERPROFILE%\AppData\Local\Programs\Python\Python313\python.exe</executable>
+  <arguments>D:\neuralclaw\scripts\crons\predictive_healer.py</arguments>
+  <logmode>roll</logmode>
+  <startmode>Automatic</startmode>
+  <workingdirectory>D:\neuralclaw</workingdirectory>
+  <env name="PYTHONUTF8" value="1"/>
+  <env name="PYTHONIOENCODING" value="utf-8"/>
+</service>

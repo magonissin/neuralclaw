@@ -1,0 +1,77 @@
+# =================================================================
+# NEURALCLAW SOTA 2027 — BLINDAGEM ABSOLUTA (ZERO LEAKAGE)
+# =================================================================
+
+# 1. Credenciais, Chaves e Cofres Locais
+.env
+.env.*
+security/.vault
+security/vault/.env*
+security/vault/.env.encrypted
+security/certs/*.pem
+security/certs/*.key
+*.pem
+*.key
+.*_encrypted
+*.encrypted
+
+# 2. Caches, Ambientes Virtuais e Dados de Execucao
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+venv/
+.venv/
+env/
+node_modules/
+sandboxes/
+workspaces/
+.tmp/
+scratch/
+server/
+media_attachments/
+tmp/
+
+# 3. Bancos de Dados Locais e Memoria Transiente
+*.db
+*.sqlite
+*.sqlite3
+database/*.db
+memory/*.db
+memory/*.bin
+memory/daily/
+memory/intel/
+memory/mined_products.json
+memory/radio/
+memory/root_causes/
+memory/findings/
+memory/handoff/
+memory/00_WAR_ROOM.md
+memory/ACTIVE_BRIEFING.md
+memory/auto_sutura_briefing.md
+memory/journal.md
+
+# 4. Logs e Binarios
+*.log
+*.log.*
+logs/
+winsw/*.log
+winsw/*.log.*
+winsw/*.old
+winsw/*.exe
+winsw/*.dll
+
+# 5. Configuracoes Locais de IDEs
+.vscode/
+.idea/
+.obsidian/
+.context/
+.opencode/
+.DS_Store
+Thumbs.db
+
+# 6. Subprojetos Isolados e Skills Pessoais
+projects/
+Any/
+arsenal_skills/
+archive/

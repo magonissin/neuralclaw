@@ -1,0 +1,11 @@
+<service>
+  <id>NeuralClawOllamaB</id>
+  <name>NeuralClawOllamaB</name>
+  <description>Instância Ollama Mirror (Tier 1B)</description>
+  <executable>%USERPROFILE%\AppData\Local\Programs\Ollama\ollama.exe</executable>
+  <arguments>serve</arguments>
+  <env name="OLLAMA_HOST" value="127.0.0.1:11435" />
+  <env name="OLLAMA_MODELS" value="D:\Ollama_B\models" />
+  <env name="OLLAMA_ORIGINS" value="*" />
+  <log mode="roll"></log>
+</service>

@@ -1,0 +1,111 @@
+﻿model_list:
+
+  # ═══════════════════════════════════════════════════════════
+  # TIER 1 & SPEED-KING: Motor Primário de Alta Velocidade (0.59s)
+  # ═══════════════════════════════════════════════════════════
+  - model_name: speed-king
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_API_KEY_A
+      timeout: 20
+    model_info:
+      order: 1
+
+  - model_name: speed-king
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_API_KEY_B
+      timeout: 20
+    model_info:
+      order: 2
+
+  - model_name: speed-king
+    litellm_params:
+      model: openrouter/openrouter/free
+      api_key: os.environ/OPENROUTER_API_KEY_A
+      timeout: 25
+    model_info:
+      order: 3
+
+  # ═══════════════════════════════════════════════════════════
+  # TIER CLAUDE: Alias para OpenCode & Extensões
+  # ═══════════════════════════════════════════════════════════
+  - model_name: claude-3-5-sonnet-20241022
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_API_KEY_A
+      timeout: 25
+    model_info:
+      order: 1
+
+  - model_name: claude-3-5-sonnet-20241022
+    litellm_params:
+      model: openrouter/openrouter/free
+      api_key: os.environ/OPENROUTER_API_KEY_A
+      timeout: 30
+    model_info:
+      order: 2
+
+  # ═══════════════════════════════════════════════════════════
+  # TIER GPT-4O-MINI: Paraquedas Compatibilidade
+  # ═══════════════════════════════════════════════════════════
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_API_KEY_A
+      timeout: 20
+    model_info:
+      order: 1
+
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openrouter/openrouter/free
+      api_key: os.environ/OPENROUTER_API_KEY_A
+      timeout: 25
+    model_info:
+      order: 2
+
+  # ═══════════════════════════════════════════════════════════
+  # TIER REASONING: Modelo Gigante MoE para Auditoria Pesada
+  # ═══════════════════════════════════════════════════════════
+  - model_name: deep-reasoning
+    litellm_params:
+      model: openai/nvidia/nemotron-3-ultra-550b-a55b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_API_KEY_A
+      timeout: 60
+    model_info:
+      order: 1
+
+general_settings:
+  allow_unauthenticated_health_check: true
+  background_health_checks: false
+  allow_requests_on_db_unavailable: true
+
+litellm_settings:
+  num_retries: 3
+  request_timeout: 45
+  drop_params: true
+  cache: true
+
+router_settings:
+  routing_strategy: least-busy
+  num_retries: 3
+  retry_policy:
+    RateLimitErrorRetries: 3
+    TimeoutErrorRetries: 2
+    InternalServerErrorRetries: 2
+    ContentPolicyViolationErrorRetries: 1
+    AuthenticationErrorRetries: 2
+  cooldown_time: 10
+
+cache:
+  type: redis
+  host: localhost
+  port: 6379
+  ttl: 86400
+  supported_call_types: ["completion", "acompletion", "chat_completion", "achat_completion"]

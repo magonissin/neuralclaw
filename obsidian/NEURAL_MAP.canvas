@@ -1,0 +1,28 @@
+{
+	"nodes":[
+		{"id":"title","type":"text","text":"# 🌌 NEURALCLAW SOVEREIGN CORTEX\n**Versão:** V260.28-S (Soberania Diamante)\n**Status da Malha:** 🟢 10/10 SOCKETS PASSING","x":-250,"y":-350,"width":500,"height":120,"color":"6"},
+		{"id":"group-malha","type":"group","label":"⚡ MALHA DECAGONAL (SOCKETS)","x":-680,"y":-150,"width":320,"height":520,"color":"1"},
+		{"id":"sock-18789","type":"text","text":"### :18789 — Gateway Dispatcher\n*   **Driver:** WinSW\n*   **Status:** 🟢 ACTIVE","x":-660,"y":-100,"width":280,"height":80},
+		{"id":"sock-4050","type":"text","text":"### :4050 — LiteLLM Hub\n*   **Driver:** WinSW / Python\n*   **Status:** 🟢 ACTIVE","x":-660,"y":0,"width":280,"height":80},
+		{"id":"sock-4096","type":"text","text":"### :4096 — OpenCode Motor\n*   **Driver:** WinSW / serve\n*   **Status:** 🟢 ACTIVE","x":-660,"y":100,"width":280,"height":80},
+		{"id":"sock-4097","type":"text","text":"### :4097 — Daemon Swarm\n*   **Driver:** WinSW / FastAPI\n*   **Status:** 🟢 ACTIVE","x":-660,"y":200,"width":280,"height":80},
+		{"id":"sock-other","type":"text","text":"### Sockets de Suporte\n*   **:11434-36** — Ollama A/B/C\n*   **:6379** — Redis Memory\n*   **:9333** — Healer & Radio\n*   **:4100** — Oculus Vision","x":-660,"y":300,"width":280,"height":100},
+		{"id":"group-memory","type":"group","label":"🧠 MEMÓRIA E CONTEXTO","x":-250,"y":-150,"width":500,"height":340,"color":"3"},
+		{"id":"file-warroom","type":"file","file":"obsidian/00_WAR_ROOM.md","x":-220,"y":-100,"width":200,"height":240},
+		{"id":"file-memory","type":"file","file":"MEMORY.md","x":20,"y":-100,"width":200,"height":240},
+		{"id":"group-rules","type":"group","label":"🛡️ DOUTRINAS E VALIDAÇÃO","x":-250,"y":220,"width":500,"height":250,"color":"5"},
+		{"id":"file-spec","type":"file","file":"SPEC.md","x":-220,"y":260,"width":200,"height":180},
+		{"id":"file-tree","type":"file","file":"docs/NEURAL-TREE.md","x":20,"y":260,"width":200,"height":180},
+		{"id":"group-workflows","type":"group","label":"⚙️ PROCESSOS (WORKFLOWS)","x":300,"y":-150,"width":320,"height":420,"color":"2"},
+		{"id":"flow-ligar","type":"file","file":".agent/workflows/ligar.md","x":320,"y":-100,"width":280,"height":80},
+		{"id":"flow-pulso","type":"file","file":".agent/workflows/pulso.md","x":320,"y":0,"width":280,"height":80},
+		{"id":"flow-selar","type":"file","file":".agent/workflows/selar.md","x":320,"y":100,"width":280,"height":80},
+		{"id":"flow-purga","type":"file","file":".agent/workflows/purga.md","x":320,"y":200,"width":280,"height":80}
+	],
+	"edges":[
+		{"id":"e1","fromNode":"sock-18789","fromSide":"right","toNode":"file-warroom","toSide":"left"},
+		{"id":"e2","fromNode":"file-warroom","fromSide":"right","toNode":"file-memory","toSide":"left"},
+		{"id":"e3","fromNode":"file-memory","fromSide":"right","toNode":"flow-pulso","toSide":"left"},
+		{"id":"e4","fromNode":"file-spec","fromSide":"right","toNode":"file-tree","toSide":"left"}
+	]
+}

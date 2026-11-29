@@ -1,0 +1,9 @@
+<service>
+  <id>NeuralClawOpenCode</id>
+  <name>NeuralClaw OpenCode</name>
+  <description>Servidor de Acesso Rápido OpenCode (Socket :4096)</description>
+  <executable>%USERPROFILE%\AppData\Roaming\npm\opencode.cmd</executable>
+  <arguments>server</arguments>
+  <workingdirectory>D:\neuralclaw</workingdirectory>
+  <log mode="roll"></log>
+</service>

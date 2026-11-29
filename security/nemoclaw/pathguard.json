@@ -1,0 +1,130 @@
+{
+  "version": "2.0",
+  "description": "NemoClaw PathGuard V2 — Per-agent filesystem sandbox policies",
+  "global": {
+    "denyPaths": [
+      "C:\\Windows\\System32",
+      "C:\\Program Files",
+      "C:\\Users\\*\\AppData\\Local\\Microsoft",
+      "C:\\Users\\*\\Documents",
+      "C:\\Users\\*\\Desktop"
+    ],
+    "denyPatterns": [
+      "**/.env",
+      "**/*.key",
+      "**/*.pem",
+      "**/secrets/**",
+      "**/vault/.env"
+    ],
+    "obsidian_vault_only": {
+      "path": ".",
+      "enforceOn": [
+        "write_note",
+        "append_note",
+        "obsidian_create_document",
+        "obsidian_graph_analysis"
+      ]
+    }
+  },
+  "agents": {
+    "orchestrator": {
+      "allowPaths": [
+        ".",
+        ".\\docs\\*",
+        "**\\brain\\**",
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\orchestrator",
+        "C:\\Users\\<USER>\\.config\\opencode",
+        ".\\**\\*.md"
+      ],
+      "denyPaths": [
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\researcher",
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\writer"
+      ],
+      "canSpawnSubagents": true
+    },
+    "researcher": {
+      "allowPaths": [
+        ".",
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\researcher"
+      ],
+      "denyPaths": [
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\orchestrator",
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\writer",
+        "C:\\Users\\<USER>\\.openclaw\\openclaw.json"
+      ],
+      "canSpawnSubagents": false
+    },
+    "architect": {
+      "allowPaths": [
+        ".",
+        ".\\docs\\*",
+        "**\\brain\\**"
+      ],
+      "denyPaths": [
+        "C:\\Users\\<USER>\\.openclaw\\workspaces",
+        "C:\\Users\\<USER>\\.openclaw\\openclaw.json"
+      ],
+      "canSpawnSubagents": false
+    },
+    "writer": {
+      "allowPaths": [
+        ".",
+        ".\\docs\\*",
+        "**\\brain\\**",
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\writer"
+      ],
+      "denyPaths": [
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\orchestrator",
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\researcher",
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\reality-checker",
+        "C:\\Users\\<USER>\\.openclaw\\openclaw.json"
+      ],
+      "canSpawnSubagents": false
+    },
+    "auditor": {
+      "allowPaths": [
+        "."
+      ],
+      "denyPaths": [
+        "C:\\Users\\<USER>\\.openclaw\\workspaces",
+        "C:\\Users\\<USER>\\.openclaw\\openclaw.json"
+      ],
+      "canSpawnSubagents": false
+    },
+    "reality-checker": {
+      "allowPaths": [
+        ".",
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\reality-checker"
+      ],
+      "denyPaths": [
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\orchestrator",
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\researcher",
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\writer",
+        "C:\\Users\\<USER>\\.openclaw\\openclaw.json"
+      ],
+      "canSpawnSubagents": false
+    },
+    "builder-mvp": {
+      "allowPaths": [
+        "C:\\Users\\<USER>\\.openclaw\\workspaces\\mvp"
+      ],
+      "denyPaths": [
+        ".",
+        "C:\\Users\\<USER>\\.openclaw\\workspaces",
+        "C:\\Users\\<USER>\\.openclaw\\openclaw.json"
+      ],
+      "canSpawnSubagents": false
+    }
+  },
+  "outboundPolicy": {
+    "allowDomains": [
+      "openrouter.ai",
+      "api.telegram.org",
+      "mcp.context7.com",
+      "api.github.com",
+      "registry.npmjs.org"
+    ],
+    "denyAll": false,
+    "logBlocked": true
+  }
+}

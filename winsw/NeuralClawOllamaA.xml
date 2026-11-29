@@ -1,0 +1,11 @@
+<service>
+  <id>NeuralClawOllamaA</id>
+  <name>NeuralClawOllamaA</name>
+  <description>Instância Ollama Primary (Tier 1A)</description>
+  <executable>%USERPROFILE%\AppData\Local\Programs\Ollama\ollama.exe</executable>
+  <arguments>serve</arguments>
+  <env name="OLLAMA_HOST" value="127.0.0.1:11434" />
+  <env name="OLLAMA_MODELS" value="D:\Ollama_A\models" />
+  <env name="OLLAMA_ORIGINS" value="*" />
+  <log mode="roll"></log>
+</service>

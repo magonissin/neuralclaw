@@ -1,0 +1,12 @@
+<service>
+  <id>NeuralClawDashboard</id>
+  <name>NeuralClaw Dashboard</name>
+  <description>Painel de Controle e Esteira MultiPost (Socket :8787)</description>
+  <executable>%USERPROFILE%\AppData\Local\Programs\Python\Python313\python.exe</executable>
+  <arguments>scripts/dashboard.py</arguments>
+  <workingdirectory>D:\neuralclaw</workingdirectory>
+  <env name="PYTHONPATH" value="%USERPROFILE%\AppData\Roaming\Python\Python313\site-packages;%USERPROFILE%\AppData\Local\Programs\Python\Python313\Lib\site-packages;D:\neuralclaw" />
+  <env name="PYTHONUTF8" value="1" />
+  <env name="PLAYWRIGHT_BROWSERS_PATH" value="%USERPROFILE%\AppData\Local\ms-playwright" />
+  <log mode="roll"></log>
+</service>

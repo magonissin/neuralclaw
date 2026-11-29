@@ -1,0 +1,9 @@
+<service>
+  <id>NeuralClawVoice</id>
+  <name>NeuralClaw Voice Gateway (Radio)</name>
+  <description>Ponte de Rádio Soberana (Socket :9333)</description>
+  <executable>%USERPROFILE%\AppData\Local\Programs\Python\Python313\pythonw.exe</executable>
+  <arguments>D:\neuralclaw\scripts\bridge\bridge_ant.py</arguments>
+  <workingdirectory>D:\neuralclaw</workingdirectory>
+  <log mode="roll"></log>
+</service>

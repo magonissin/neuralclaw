@@ -1,0 +1,10 @@
+.git/
+.openclaw/
+.opencode/skills/
+skills/
+node_modules/
+logs/
+memory/
+tmp/
+*.webp
+*.png

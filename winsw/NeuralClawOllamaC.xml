@@ -1,0 +1,11 @@
+<service>
+  <id>NeuralClawOllamaC</id>
+  <name>NeuralClawOllamaC</name>
+  <description>Instância Ollama VIP Claude Code (Tier C)</description>
+  <executable>%USERPROFILE%\AppData\Local\Programs\Ollama\ollama.exe</executable>
+  <arguments>serve</arguments>
+  <env name="OLLAMA_HOST" value="127.0.0.1:11436" />
+  <env name="OLLAMA_MODELS" value="D:\Ollama_C\models" />
+  <env name="OLLAMA_ORIGINS" value="*" />
+  <log mode="roll"></log>
+</service>

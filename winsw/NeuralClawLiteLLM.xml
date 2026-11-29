@@ -1,0 +1,12 @@
+<service>
+  <id>NeuralClawLiteLLM</id>
+  <name>NeuralClaw LiteLLM Hub</name>
+  <description>Roteador de Modelos e Anti-429 (Socket :4000)</description>
+  <executable>powershell.exe</executable>
+  <arguments>-ExecutionPolicy Bypass -File D:\neuralclaw\scripts\core\litellm_wrapper.ps1</arguments>
+  <workingdirectory>D:\neuralclaw</workingdirectory>
+  <env name="PYTHONPATH" value="%USERPROFILE%\AppData\Roaming\Python\Python313\site-packages;%USERPROFILE%\AppData\Local\Programs\Python\Python313\Lib\site-packages;D:\neuralclaw" />
+  <env name="OPENCLAW_CONFIG_PATH" value="D:\neuralclaw\config\openclaw.json" />
+  <env name="PYTHONUTF8" value="1" />
+  <log mode="roll"></log>
+</service>
