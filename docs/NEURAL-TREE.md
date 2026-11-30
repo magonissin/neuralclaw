@@ -1,11 +1,24 @@
-# 📖 NEURAL-TREE.md — A BÍBLIA SOBERANA V264.00-S (MASTERPIECE SOTA 2027)
+# 📖 NEURAL-TREE.md — A BÍBLIA SOBERANA V265.00-S (MASTERPIECE SOTA 2027)
 > *"Da underground ao céu — Invisible Perfection. Physical Evidence > Any Assumption."*
-> **VERSÃO:** V264.00-S (Antigravity 2.35 Commander + Malha Lean Purificada — Blindagem Titanium)
+> **VERSÃO:** V265.00-S (Antigravity 2.35 Commander + Constelação Multi-Repo Soberana — Blindagem Titanium)
 > **STATUS:** 💎 DIAMANTE | SOBERANIA PLENA | AUTO-CURA HOMOLOGADA | ZERO-LEAKAGE
 
 ---
 
 # [SITUATIONAL_AWARENESS] — V265.00-S SOBERANA
+
+## 🔒 FASE 14 — CONSTELAÇÃO MULTI-REPO & RESILIÊNCIA ECONÔMICA | STATUS: 100% 💎 SOBERANA
+
+| Item | Arquivo / Repositório | Status |
+| :--- | :--- | :--- |
+| **Fábrica Central NeuralClaw** (Hub de Inteligência, Orquestração e OSINT) | `d:\neuralclaw` (GitHub: `magonissin/neuralclaw`) | ✅ SOBERANA |
+| **Satélite 1: LLM FinOps Gateway v2.1** (Zero-Model Semantic Cache + Budget Guard, 4 pkgs, port 8780) | `d:\llm-finops-gateway` (GitHub: `magonissin/llm-finops-gateway`) | ✅ PUBLICADO |
+| **Satélite 2: Semantic Cache Gateway** (Proxy Reverso Ultra-Lean N-gram <1ms, zero PyTorch) | `d:\semantic-cache-gateway` (GitHub: `magonissin/semantic-cache-gateway`) | ✅ PUBLICADO |
+| **Satélite 3: Git Worktree Agent Mesh** (Sandboxes Atômicos Isolados, zero deps externas) | `d:\git-worktree-agent-mesh` (GitHub: `magonissin/git-worktree-agent-mesh`) | ✅ PUBLICADO |
+| **Satélite 4: Antigravity Mobile Bridge** (HTTPS Always-On PWA + QR Code pairing via Wi-Fi) | `d:\antigravity-mobile-bridge` (GitHub: `magonissin/antigravity-mobile-bridge`) | ✅ PUBLICADO |
+| **Pool Rotativo 7 Chaves Gemini** (Rotação Dinâmica 1..10 com fallback REST Direto + CLI) | `scripts/tools/modo_economico.py` | ✅ HOMOLOGADO |
+| **Vault Seguro Local .env** (7 chaves Gemini + NVIDIA A/B + OpenRouter A/B blindados) | `D:\neuralclaw\.env` (Isolado no .gitignore) | ✅ SELADO |
+| **Purga de Legados Fantasmas** (Eliminação formal e física de NeuralRelay do escopo) | Topologia Soberana | ✅ PURGADO |
 
 ## 🔒 FASE 13 — TRÍADE SOTA 2027 & RESILIÊNCIA TOTAL DE INFERÊNCIA | STATUS: 100% 💎 SOBERANA
 

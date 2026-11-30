@@ -169,65 +169,109 @@ def query_opencode_litellm(prompt: str) -> dict:
         return query_nvidia_nim_direct(prompt)
 
 
+def query_gemini_api_direct(prompt: str, api_key: str) -> dict:
+    """Fallback direto via REST API do Google AI Studio com zero dependência de binário."""
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}]
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"}
+    )
+    res = urllib.request.urlopen(req, timeout=30)
+    data = json.loads(res.read().decode())
+    text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    usage = data.get("usageMetadata", {})
+    p_tok = usage.get("promptTokenCount") or (len(prompt) // 4)
+    c_tok = usage.get("candidatesTokenCount") or (len(text) // 4)
+    return {
+        "text": text,
+        "usage": {
+            "prompt_tokens": p_tok,
+            "completion_tokens": c_tok,
+            "total_tokens": p_tok + c_tok
+        }
+    }
+
+
 def query_gemini_cli(prompt: str) -> dict:
-    """Motor 2: Gemini API CLI oficial Go com fallback transparente Chave 1 -> Chave 2."""
+    """Motor 2: Gemini API com pool rotativo resiliente e fallback duplo (CLI / REST Direto)."""
     full_prompt = f"Atue como Oráculo Estratégico do NeuralClaw. Responda em PT-BR com precisão factual estrita e visão de produto:\n{prompt}"
-    binary_path = r"%USERPROFILE%\AppData\Local\Programs\gemini-api\gemini-api.exe"
+    binary_path = os.path.expandvars(r"%USERPROFILE%\AppData\Local\Programs\gemini-api\gemini-api.exe")
     
-    # Carrega as chaves do ambiente ou do .env
-    k1 = os.getenv("GEMINI_API_KEY_PRIMARY") or os.getenv("GEMINI_API_KEY", "")
-    k2 = os.getenv("GEMINI_API_KEY_BACKUP", "")
-    keys_to_try = [k for k in [k1, k2] if k]
+    # Carrega pool dinâmico de chaves (.env ou ambiente)
+    keys_to_try = []
+    # 1. Chaves numeradas (1 a 10)
+    for i in range(1, 11):
+        k = os.getenv(f"GEMINI_API_KEY_{i}")
+        if k and k not in keys_to_try:
+            keys_to_try.append(k)
+    # 2. Chaves legadas
+    for legacy in ["GEMINI_API_KEY_PRIMARY", "GEMINI_API_KEY_BACKUP", "GEMINI_API_KEY"]:
+        k = os.getenv(legacy)
+        if k and k not in keys_to_try:
+            keys_to_try.append(k)
 
     last_error = "Nenhuma chave Gemini disponível."
     for idx, current_key in enumerate(keys_to_try, 1):
-        env = os.environ.copy()
-        env["GEMINI_API_KEY"] = current_key
+        # Tentativa 1: REST API nativo direta (mais estável, sem overhead de processo externo)
         try:
-            if os.path.exists(binary_path):
-                p = subprocess.run(
-                    [binary_path, "generate", full_prompt, "--model", "gemini-2.5-flash"],
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    timeout=60
-                )
-                out = p.stdout.strip() if p.stdout else p.stderr.strip()
-            else:
-                p = subprocess.run(
-                    ["gemini.cmd", "-p", " "],
-                    input=full_prompt,
-                    shell=True,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    timeout=60
-                )
-                out = p.stdout.strip() if p.stdout else p.stderr.strip()
+            return query_gemini_api_direct(full_prompt, current_key)
+        except urllib.error.HTTPError as he:
+            err_body = he.read().decode(errors="ignore")
+            last_error = f"HTTP {he.code}: {err_body[:150]}"
+            print(f"[🟡 WARN]: Gemini Chave {idx} oscilou ({he.code}). Chaveando para próxima...", file=sys.stderr)
+            continue
+        except Exception as e_direct:
+            # Tentativa 2: Fallback CLI local se REST falhar por rede/SSL
+            env = os.environ.copy()
+            env["GEMINI_API_KEY"] = current_key
+            try:
+                if os.path.exists(binary_path):
+                    p = subprocess.run(
+                        [binary_path, "generate", full_prompt, "--model", "gemini-2.5-flash"],
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        timeout=45
+                    )
+                    out = p.stdout.strip() if p.stdout else p.stderr.strip()
+                else:
+                    p = subprocess.run(
+                        ["gemini.cmd", "-p", " "],
+                        input=full_prompt,
+                        shell=True,
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        timeout=45
+                    )
+                    out = p.stdout.strip() if p.stdout else p.stderr.strip()
 
-            # Se teve erro de quota/rate-limit/auth, tenta a próxima chave
-            if "RESOURCE_EXHAUSTED" in out or "429" in out or "404" in out or not out:
-                last_error = out
-                print(f"[🟡 WARN]: Gemini CLI Chave {idx} oscilou. Chaveando para Chave Reserva...", file=sys.stderr)
+                if "RESOURCE_EXHAUSTED" in out or "429" in out or "404" in out or not out:
+                    last_error = out
+                    print(f"[🟡 WARN]: Gemini CLI Chave {idx} oscilou. Chaveando para próxima...", file=sys.stderr)
+                    continue
+
+                p_tok = len(full_prompt) // 4
+                c_tok = len(out) // 4
+                return {
+                    "text": out,
+                    "usage": {
+                        "prompt_tokens": p_tok,
+                        "completion_tokens": c_tok,
+                        "total_tokens": p_tok + c_tok
+                    }
+                }
+            except Exception as e_cli:
+                last_error = f"REST: {e_direct} | CLI: {e_cli}"
+                print(f"[🟡 WARN]: Gemini Chave {idx} falhou completamente. Tentando próxima...", file=sys.stderr)
                 continue
 
-            p_tok = len(full_prompt) // 4
-            c_tok = len(out) // 4
-            return {
-                "text": out,
-                "usage": {
-                    "prompt_tokens": p_tok,
-                    "completion_tokens": c_tok,
-                    "total_tokens": p_tok + c_tok
-                }
-            }
-        except Exception as e:
-            last_error = str(e)
-            print(f"[🟡 WARN]: Gemini CLI Chave {idx} falhou ({e}). Tentando próxima...", file=sys.stderr)
-            continue
-
-    return {"text": f"[❌ ERRO FATAL GEMINI CLI (Ambas Chaves Falharam)]: {last_error}", "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}}
+    return {"text": f"[❌ ERRO FATAL GEMINI CLI (Todas as Chaves Falharam)]: {last_error}", "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}}
 
 
 def run_economic(query: str, mode: str = "dual"):

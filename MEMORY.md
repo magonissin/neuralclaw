@@ -1,22 +1,30 @@
 # MEMORY.md — NEURALCLAW TIER 1 (NOW) — POINTER INDEX
 > **LEI:** Apenas LOCALIZADORES aqui. Dados ficam nos arquivos referenciados. Max 200 linhas.
-> Atualizado: 2026-11-27T22:23Z | Sessão: 7be64147-d0c7-4b1e-950e-dbe31df69f1b | Versão: V264.25-S
+> Atualizado: 2026-11-29T23:44Z | Sessão: 1c9835a3-d895-4844-97af-5dfffae82d20 | Versão: V265.00-S
+
+## [CONSTELAÇÃO DE REPOSITÓRIOS SOBERANOS]
+- FÁBRICA CENTRAL → `D:\neuralclaw` (GitHub: `magonissin/neuralclaw`) — Hub Central, Orquestração e OSINT
+- SATÉLITE 1 (FINOPS) → `D:\llm-finops-gateway` (GitHub: `magonissin/llm-finops-gateway`) — v2.1 Zero-Model Semantic Cache + Budget Guard (:8780)
+- SATÉLITE 2 (CACHE) → `D:\semantic-cache-gateway` (GitHub: `magonissin/semantic-cache-gateway`) — Ultra-lean N-gram Cache (<1ms, $0)
+- SATÉLITE 3 (MESH) → `D:\git-worktree-agent-mesh` (GitHub: `magonissin/git-worktree-agent-mesh`) — Multi-Agent Git Worktrees Sandboxing
+- SATÉLITE 4 (MOBILE) → `D:\antigravity-mobile-bridge` (GitHub: `magonissin/antigravity-mobile-bridge`) — HTTPS Always-On Mobile PWA (:9340)
 
 ## [SISTEMA OPERANTE]
-- PROMPT MESTRE (L1) → `C:\Users\<USER>\AppData\Local\Programs\Python\Python313\Lib\site-packages\...` / `C:\Users\<USER>\.gemini\GEMINI.md` — Comandante Antigravity 2.35.2
+- PROMPT MESTRE (L1) → `C:\Users\<USER>\.gemini\GEMINI.md` — Comandante Antigravity 2.35.2 (V265.00-S)
 - EXECUTOR TÁTICO (L2) → `<WORKSPACE>\DRAGON.md` — Regras de cirurgia no metal e QA
 - DAEMON GATEWAY → `<WORKSPACE>\scripts\core\api_gateway.py` — :4097 FastAPI Swarm+Dashboard
 - DAEMON WRAPPER → `<WORKSPACE>\scripts\core\daemon_wrapper.ps1` — WinSW Boot isolado
 - LITELLM HUB → `<WORKSPACE>\config\litellm_config.yaml` — :4000 Anti-429 + Auto-Cura 4s fail-safe
 - AUTO-CURA MODELOS → `<WORKSPACE>\scripts\tools\refresh_free_models.py` — Auto-discovery no Boot
 - OLLAMA A → `:11434` — Instância local única (`qwen2.5:0.5b` fallback offline)
-- GEMINI CLI → `C:\Users\<USER>\AppData\Roaming\npm\gemini.cmd` — Oráculo 2M tokens (`gemini-2.5-flash`)
+- GEMINI MOTOR 2 → Pool Rotativo 7 Chaves API (REST Direto + CLI Fallback) no `modo_economico.py`
 - CHROMA → `<WORKSPACE>\chroma_db` — Singleton Double-Check Lock (4 collections)
 - MEMÓRIA CAUSAL → `<WORKSPACE>\.claw\causal_memory.db` — SQLite WAL + AST Indexing
 
 ## [FASE ATUAL]
-- V264.25-S OSINT SOBERANO & DATA INTEL → 100% 💎 SELADA (Filtro 4-Camadas Anti-Artigos/Wikis + Dorks Comerciais de Conversão + Portão Fornecedor Real + Purga Atômica + 19/19 Testes)
-- V264.10-S MOBILE & DUAL SEARCH → 100% 💎 SELADA (Ponte Móvel HTTPS Always-On + Dual Search OpenCode/Gemini + Purga 1.2k Skills)
+- V265.00-S FASE 14 CONSTELAÇÃO MULTI-REPO & RESILIÊNCIA ECONÔMICA → 100% 💎 SELADA (4 Satélites Públicos + 7 Chaves Gemini + REST Nativo)
+- V264.25-S OSINT SOBERANO & DATA INTEL → 100% 💎 SELADA (Filtro 4-Camadas Anti-Artigos/Wikis + Dorks Comerciais de Conversão)
+- V264.10-S MOBILE & DUAL SEARCH → 100% 💎 SELADA (Ponte Móvel HTTPS Always-On + Dual Search OpenCode/Gemini)
 
 ## [INFRAESTRUTURA MÓVEL & REDUÇÃO DE COTA — 2026-11-26]
 - AG MOBILE BRIDGE → `<WORKSPACE>\scripts\bridge\antigravity_wifi_bridge.py` — :9340 HTTPS Always-On (PWA Fullscreen + Microfone)
