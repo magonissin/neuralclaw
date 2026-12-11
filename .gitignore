@@ -27,6 +27,7 @@ node_modules/
 sandboxes/
 workspaces/
 .tmp/
+.claw/
 scratch/
 server/
 media_attachments/

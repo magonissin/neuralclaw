@@ -38,7 +38,8 @@ When running locally, NeuralClaw connects through dedicated background sockets:
 
 ```
 neuralclaw/
-├── .agent/              # Core agent prompts and deterministic workflows (/SELAR, /PULSO, etc.)
+├── .agent/              # Custom subagents (.agent/agents/)
+├── .agents/skills/      # Native Agent Skills (/acordar, /pulso, /economico, /selar, /salvar, /purga)
 ├── config/              # Router configs (litellm_config.yaml) and environment settings
 ├── database/            # Local SQLite schema definitions and WAL storage
 ├── docs/                # Architecture specification (NEURAL-TREE.md) and tool manifesto (TOOLS.md)
@@ -105,15 +106,16 @@ Follow the displayed terminal QR code or direct HTTPS URL (`https://<LAN_IP>:934
 
 ---
 
-## 🎮 Deterministic Workflows
+## 🎮 Agent Skills
 
-Agents operate through declarative commands located in `.agent/workflows/`:
+Agents operate through native Agent Skills located in `.agents/skills/`:
 
-* `/ACORDAR`: Probes socket connectivity and loads recent context.
-* `/PULSO`: Real-time health pulse across all local daemons and ports.
-* `/ECONOMICO`: Dispatches external dual-engine queries at $0.00 cost.
-* `/SELAR`: Condenses causal memory, generates session postmortems, and freezes state anchors.
-* `/SALVAR`: Executes pre-push security verification gates and commits clean code.
+* `/acordar`: Probes socket connectivity and loads recent context.
+* `/pulso`: Read-only health pulse across all local daemons and ports.
+* `/economico`: Dispatches external dual-engine queries at $0.00 cost.
+* `/selar`: Condenses causal memory, generates session postmortems, and freezes state anchors.
+* `/salvar`: Executes pre-push security verification gates and commits clean code.
+* `/purga`: Safely cleans `.tmp/` and Python cache artifacts with `-WhatIf` preview.
 
 ---
 

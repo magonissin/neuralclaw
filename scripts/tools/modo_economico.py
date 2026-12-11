@@ -108,7 +108,7 @@ def query_nvidia_nim_direct(prompt: str) -> dict:
             },
             {"role": "user", "content": prompt}
         ],
-        "max_tokens": 1200,
+        "max_tokens": 4096,
         "temperature": 0.2
     }
     req = urllib.request.Request(url, headers=headers, data=json.dumps(payload).encode())
@@ -141,16 +141,17 @@ def query_opencode_litellm(prompt: str) -> dict:
             },
             {"role": "user", "content": prompt}
         ],
-        "max_tokens": 1000,
+        "max_tokens": 4096,
         "temperature": 0.2
     }
+    litellm_key = os.getenv("LITELLM_API_KEY", "sk-litellm-openclaw")
     req = urllib.request.Request(
-        "http://localhost:4000/v1/chat/completions",
-        headers={"Content-Type": "application/json", "Authorization": "Bearer sk-litellm-openclaw"},
+        "http://127.0.0.1:4000/v1/chat/completions",
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {litellm_key}"},
         data=json.dumps(payload).encode()
     )
     try:
-        res = urllib.request.urlopen(req, timeout=10)
+        res = urllib.request.urlopen(req, timeout=30)
         data = json.loads(res.read().decode())
         msg = data["choices"][0]["message"]
         text = msg.get("content") or msg.get("reasoning_content") or "[Sem resposta]"
@@ -164,8 +165,8 @@ def query_opencode_litellm(prompt: str) -> dict:
             }
         }
     except Exception as err:
-        # LiteLLM degradado -> Auto-fallback para NVIDIA NIM 550B Direto
-        print(f"[🟡 WARN]: LiteLLM :4000 indisponível ({err}). Roteando para Fallback NVIDIA NIM 550B...", file=sys.stderr)
+        # LiteLLM degradado -> Auto-fallback para NVIDIA NIM Direto
+        print(f"[🟡 WARN]: LiteLLM :4000 indisponível ({err}). Roteando para Fallback NVIDIA NIM 30B Lightning...", file=sys.stderr)
         return query_nvidia_nim_direct(prompt)
 
 
@@ -346,7 +347,7 @@ if __name__ == "__main__":
     print("=" * 65)
     
     if mode in ["dual", "tech"]:
-        print("\n### 🛠️ PERSPECTIVA TÉCNICA (Motor 1 - LiteLLM / NVIDIA NIM 550B):")
+        print("\n### 🛠️ PERSPECTIVA TÉCNICA (Motor 1 - LiteLLM speed-king / NVIDIA NIM 30B Lightning):")
         print(data["opencode_output"])
         print("\n" + "-" * 65)
         
@@ -359,7 +360,7 @@ if __name__ == "__main__":
     op_u = data["opencode_usage"]
     gem_u = data["gemini_usage"]
     if op_u:
-        print(f"  • Motor 1 Técnico (Nemotron 550B):")
+        print(f"  • Motor 1 Técnico (LiteLLM speed-king / NIM 30B):")
         print(f"      - Total Consumido:    {op_u.get('total_tokens', 0):,} tokens ($0.00)")
     if gem_u:
         print(f"  • Motor 2 Oráculo (Gemini 2.5 Flash):")

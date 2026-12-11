@@ -7,8 +7,17 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
+
+_SECRET_RE = re.compile(
+    r"(sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|coa_[0-9A-Za-z_-]{8,}|ghp_[0-9A-Za-z]{20,}|nvapi-[0-9A-Za-z_-]{20,})"
+)
+
+
+def _sanitize(text: str) -> str:
+    return _SECRET_RE.sub("[REDACTED_SECRET]", text)
 
 
 def _load_env() -> None:
@@ -33,10 +42,10 @@ def _post_chat(url: str, api_key: str, model: str, system: str, prompt: str, tim
     payload = {
         "model": model,
         "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": prompt},
+            {"role": "system", "content": _sanitize(system)},
+            {"role": "user", "content": _sanitize(prompt)},
         ],
-        "max_tokens": 1200,
+        "max_tokens": 4096,
         "temperature": 0.2,
     }
     req = urllib.request.Request(
@@ -58,9 +67,10 @@ def ask_llm(system: str, prompt: str, model: str = "ergo-experimental", timeout:
     """Queries LiteLLM (:4000) first; falls back to NVIDIA NIM direct if :4000 is offline."""
     _load_env()
     try:
+        litellm_key = os.getenv("LITELLM_API_KEY", "sk-litellm-openclaw")
         return _post_chat(
-            "http://localhost:4000/v1/chat/completions",
-            "sk-litellm-openclaw",
+            "http://127.0.0.1:4000/v1/chat/completions",
+            litellm_key,
             model,
             system,
             prompt,

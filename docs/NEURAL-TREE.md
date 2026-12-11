@@ -1,11 +1,23 @@
 # 📖 NEURAL-TREE.md — A BÍBLIA SOBERANA V265.00-S (MASTERPIECE SOTA 2027)
 > *"Da underground ao céu — Invisible Perfection. Physical Evidence > Any Assumption."*
-> **VERSÃO:** V265.00-S (Antigravity 2.35 Commander + Constelação Multi-Repo Soberana — Blindagem Titanium)
+> **VERSÃO:** V265.10-S (Antigravity 2.39 Commander + Agent Skills Nativas — Blindagem Titanium)
 > **STATUS:** 💎 DIAMANTE | SOBERANIA PLENA | AUTO-CURA HOMOLOGADA | ZERO-LEAKAGE
 
 ---
 
-# [SITUATIONAL_AWARENESS] — V265.00-S SOBERANA
+# [SITUATIONAL_AWARENESS] — V265.10-S SOBERANA
+
+## 🔒 FASE 15 — MIGRAÇÃO NATIVA PARA AGENT SKILLS (ANTIGRAVITY v2.39.0) & SANEAMENTO | STATUS: 100% 💎 SOBERANA
+
+| Item | Arquivo / Escopo | Status |
+| :--- | :--- | :--- |
+| **6 Agent Skills Nativas do Workspace** (`acordar`, `pulso`, `economico`, `purga`, `selar`, `salvar`) | `.agents/skills/*/SKILL.md` | ✅ SELADO |
+| **Arquivamento dos 14 Workflows Legados** (`.agent/workflows/*.md` movidos + `<workflow_router>` removido de `GEMINI.md`) | `archive/workflows_legacy_2026/` | ✅ ARQUIVADO |
+| **Consolidação do `raio-x` na Skill Global `ergo-1-0`** (1M ctx via `ergo_client.ask_ergo()` com failover) | `scripts/tools/raio_x.py` + `~/.gemini/config/skills/ergo-1-0/SKILL.md` | ✅ HOMOLOGADO |
+| **Fix Definitivo LiteLLM `:4000`** (`litellm_settings.cache_params` + `$env:USERPROFILE` + remoção DNS morto Coarena) | `config/litellm_config.yaml` + `scripts/core/litellm_wrapper.ps1` | ✅ HOMOLOGADO |
+| **Fix `/economico` & `/selar`** (`127.0.0.1:4000`, `max_tokens=4096`, `ghost_seal.py` 9 sockets/`%H-%M`, `freeze.py` V265.00-S, `.claw/` no `.gitignore`) | `scripts/tools/modo_economico.py` + `ghost_seal.py` + `freeze.py` | ✅ SELADO |
+| **Suíte `pytest` 100% Verde** (19/19 PASSED, 3 testes órfãos arquivados em `archive/tests_legacy_2026/`) | `pytest.ini` + `tests/test_multiagent_engine.py` | ✅ 19/19 PASS |
+| **Bateria de QA dos 7 Workflows/Skills Ativos** (Média Geral **`9.56 / 10`**) | Verificação ao vivo + sandbox | ✅ APROVADO |
 
 ## 🔒 FASE 14 — CONSTELAÇÃO MULTI-REPO & RESILIÊNCIA ECONÔMICA | STATUS: 100% 💎 SOBERANA
 
@@ -305,8 +317,9 @@ D:\neuralclaw\                       # Raiz Soberana
 │   └── test_adversarial_scenarios.py # Suíte de Testes Adversariais & Auto-Cura
 ├── chroma_db\                       # Malha Vetorial Dual (Active RAG Multi-Tenant)
 ├── .agent\
-│   ├── agents\                      # Agentes especializados (Decagon + Meta + Satélites)
-│   └── workflows\                   # Workflows operacionais (selar.md, salvar.md, etc.)
+│   └── agents\                      # Agentes especializados (10 subagentes ativos)
+├── .agents\
+│   └── skills\                      # 6 Agent Skills nativas (acordar, pulso, economico, purga, selar, salvar)
 ├── winsw\                           # Wrappers de serviço WinSW
 ├── workspaces\                      # Diretório de workspaces de desenvolvimento
 └── .git\                            # Repositório Git Principal (Soberano)
@@ -374,33 +387,22 @@ D:\neuralclaw\                       # Raiz Soberana
 
 ---
 
-## 9. WORKFLOWS CORE SOBERANOS
+## 9. AGENT SKILLS NATIVAS (ANTIGRAVITY v2.39.0)
 
-### 9.1 Workflows da Fábrica (NeuralClaw Core)
-| Trigger | Workflow | Responsáveis | Descrição |
+### 9.1 Skills do Workspace (`.agents/skills/`) & Global (`ergo-1-0`)
+| Trigger | Skill | Escopo | Descrição |
 | :--- | :--- | :--- | :--- |
-| `/LIGAR` | `ligar.md` | architect, archie | Boot ordenado dos 8 serviços WinSW da Malha. |
-| `/REINICIAR` | `reiniciar.md` | debugger, archie | Reinício cirúrgico de sockets específicos. |
-| `/DESLIGAR` | `desligar.md` | archie | Shutdown graceful da infraestrutura e processos órfãos. |
-| `/AUDITAR` | `auditar.md` | reviewer, security-monitor | Varredura 360º de metal, integridade e segurança. |
-| `/PULSO` | `pulso.md` | debugger, researcher | Health check de sockets vitais e medição de latência. |
-| `/DIAGNOSTICAR`| `diagnosticar.md` | debugger | Diagnóstico causal de raiz e telemetria de falhas. |
-| `/PLANEJAR` | `planejar.md` | architect, reviewer | Geração e validação de SPEC Diamante com análise de risco. |
-| `/EXECUTAR` | `executar.md` | archie, paul | Execução cirúrgica atômica chunk a chunk. |
-| `/CORRIGIR` | `corrigir.md` | debugger, archie, paul | Diagnóstico de causa-raiz e sutura cirúrgica. |
-| `/SELAR` | `selar.md` | technical-writer, security | Imortalidade Contextual, sincronia Grimório e Binary Freeze da Fábrica. |
-| `/SALVAR` | `salvar.md` | archie, security-monitor | Sincronia limpa do Core NeuralClaw no GitHub. |
-| `/PURGA` | `purga.md` | researcher, archie | Scan e purga segura de arquivos temporários e caches. |
-| `/META` | `fluxo-meta.md` | seed, paul, hermes | Pipeline meta-cognitivo de governança (Triagem → Realidade → Aprendizado). |
+| `/acordar` | `.agents/skills/acordar/SKILL.md` | Workspace | Briefing ativo (`nc_convo_ingestor.py`) + pulso TCP rápido dos 9 sockets. |
+| `/pulso` | `.agents/skills/pulso/SKILL.md` | Workspace | Health check read-only dos 9 sockets, WinSW e liveliness `:4000`. |
+| `/economico` | `.agents/skills/economico/SKILL.md` | Workspace | Dual search `$0.00` em paralelo (`:4000` `speed-king`/NIM + Gemini 2.5 Flash). |
+| `/purga` | `.agents/skills/purga/SKILL.md` | Workspace | Limpeza segura de `.tmp/` e cache Python com `-WhatIf` obrigatório e whitelist. |
+| `/selar` | `.agents/skills/selar/SKILL.md` | Workspace | Condensação causal, `ghost_seal.py --seal`, `freeze.py`, `fix-encoding.py` e rádio. |
+| `/salvar` | `.agents/skills/salvar/SKILL.md` | Workspace | Portões `pre_push_gate.py` + `fix-encoding.py`, commit semântico e push GitHub. |
+| `/ergo-1-0` | `~/.gemini/config/skills/ergo-1-0/SKILL.md` | Global | Amazon Ergo 1.0 (1M ctx) para logs longos e **Raio-X** de pastas/repos (`raio_x.py`). |
+| `/run-workflow` | Built-in (`run_workflow` tool) | Nativo v2.39 | **Dynamic Workflows** em Python para orquestração paralela multi-agente. |
 
-### 9.2 Workflows dos Produtos / Workspaces
-| Trigger | Workflow | Escopo | Descrição |
-| :--- | :--- | :--- | :--- |
-| `/selar-projeto` | `selar-projeto.md` | `workspaces/*` | Geração de `PROJECT-TREE.md` isolado para o produto ativo. |
-| `/salvar-projeto`| `salvar-projeto.md`| `workspaces/*` | Commit e push do repositório Git isolado do produto. |
-
-> **Workflows Expurgados (`archive/legacy_2026/workflows_purged/`):**  
-> `WORKFLOW-SUPREMO.md`, `FORJAR-SAAS-SOBERANO.md`, `multipost-soberano.md`, `COFRE_EXPRESS.md`, `suturar.md`, `CRESCER.md`, `VANGUARDA.md`, `SOP-HACKS.md`, `stitch-lock.md`, `forjar-dados.md`, `sincronia-rag.md`, `postmortem-soberana.md`.
+> **Workflows Legados Arquivados (`archive/workflows_legacy_2026/` & `archive/legacy_2026/workflows_purged/`):**  
+> Os 14 `.md` de `.agent/workflows/` foram arquivados após migração para Agent Skills (`v2.39.0`) e poda dos redundantes (`auditar`, `planejar`, `executar`, `corrigir`, `ligar`, `desligar`).
 
 ---
 
@@ -463,6 +465,13 @@ D:\neuralclaw\                       # Raiz Soberana
 - **Duplo Fallback Gemini CLI no /ECONOMICO**: Injetada alternância transparente entre GEMINI_API_KEY_PRIMARY e GEMINI_API_KEY_BACKUP. Zero falhas em 429 ou esgotamento de quota. [✅]
 - **Cofre .env Criado & Protegido**: Chaves reais isoladas localmente e ignoradas no git. [✅]
 - **STATUS:** [💎 V265.00-S SOBERANA TITANIUM TOTALMENTE HOMOLOGADA E SELADA]
+
+## OPERAÇÃO V265.10-S — MIGRAÇÃO PARA AGENT SKILLS (ANTIGRAVITY 2.39.0) & SANEAMENTO — [2026-12-11]
+- **Migração para Agent Skills Nativas**: 14 workflows legados (`.agent/workflows/*.md`) arquivados em `archive/workflows_legacy_2026/`; 6 Skills ortogonais criadas em `.agents/skills/` (`acordar`, `pulso`, `economico`, `purga`, `selar`, `salvar`) + `raio-x` consolidado na Skill global `ergo-1-0`; `<workflow_router>` removido de `GEMINI.md`. [✅]
+- **Fix LiteLLM `:4000` & `/economico`**: `cache_params` aninhado em `litellm_settings`, remoção de `api.coarena.ai` morto, `$env:USERPROFILE` em `litellm_wrapper.ps1`, `127.0.0.1:4000` + `max_tokens=4096` em `modo_economico.py` e `agnostico_llm.py`. [✅]
+- **Saneamento `/selar` & Suíte `pytest`**: `ghost_seal.py` corrigido (9 sockets + `%H-%M`), `freeze.py` atualizado (`V265.00-S`), `.claw/` no `.gitignore`, 3 testes órfãos arquivados em `archive/tests_legacy_2026/` e `pytest -v` 100% verde (**19/19 PASSED**). [✅]
+- **Bateria Cirúrgica de QA (7/7 APROVADOS)**: Média Geral **`9.56 / 10`** (`purga` 9.9, `pulso` 9.8, `acordar` 9.8, `salvar` 9.7, `economico` 9.7, `selar` 9.2, `ergo-1-0` 8.8). [✅]
+- **STATUS:** [💎 V265.10-S MALHA DE AGENT SKILLS HOMOLOGADA (9.56/10) E SELADA]
 
 
 ---

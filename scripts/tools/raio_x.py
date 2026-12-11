@@ -1,13 +1,20 @@
 """
-/RAIO-X — Compacta diretório/arquivo ignorando binários e envia para :4000 (ergo-experimental).
+/RAIO-X — Compacta diretório/arquivo ignorando binários e envia via Ergo 1.0 (1M ctx).
+Failover automático: LiteLLM :4000 -> Numes -> Coarena -> NVIDIA NIM.
 """
 from __future__ import annotations
 
+import argparse
+import json
 import os
 import sys
+from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from agnostico_llm import ask_llm
+BASE_DIR = str(Path(__file__).resolve().parents[2])
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from scripts.tools.ergo_client import ask_ergo
 
 SKIP_DIRS = {".git", "__pycache__", "node_modules", "venv", ".venv", ".pytest_cache", "dist", "build"}
 TEXT_EXTS = {
@@ -17,6 +24,7 @@ TEXT_EXTS = {
 
 
 def collect_target(target: str, max_chars: int = 180_000) -> tuple[str, int]:
+    """Coleta arquivos de texto elegíveis em um arquivo ou diretório."""
     target = os.path.abspath(target)
     chunks: list[str] = []
     total = 0
@@ -49,27 +57,49 @@ def collect_target(target: str, max_chars: int = 180_000) -> tuple[str, int]:
     return "".join(chunks), count
 
 
-def main() -> None:
-    target = sys.argv[1] if len(sys.argv) > 1 else "."
-    model = sys.argv[2] if len(sys.argv) > 2 else "ergo-experimental"
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Raio-X massivo de código/arquivos via Ergo 1.0.")
+    parser.add_argument("target", nargs="?", default=".", help="Arquivo ou diretório alvo")
+    parser.add_argument("--max-chars", type=int, default=180_000, help="Limite de caracteres coletados")
+    parser.add_argument("--max-tokens", type=int, default=2000, help="Máximo de tokens na resposta")
+    parser.add_argument("--no-litellm", action="store_true", help="Pula LiteLLM :4000 e vai direto para Numes/Coarena")
+    parser.add_argument("--no-nim-fallback", action="store_true", help="Desativa fallback para NVIDIA NIM")
+    parser.add_argument("--json", action="store_true", help="Imprime saída estruturada em JSON")
+    args = parser.parse_args()
 
-    if not os.path.exists(target):
-        print(f"[❌ ERRO] Alvo não encontrado: {target}", file=sys.stderr)
-        sys.exit(1)
+    if not os.path.exists(args.target):
+        print(f"[❌ ERRO] Alvo não encontrado: {args.target}", file=sys.stderr)
+        return 1
 
-    payload, n_files = collect_target(target)
+    payload, n_files = collect_target(args.target, max_chars=args.max_chars)
     if not payload.strip():
         print("[🟡 WARN] Nenhum arquivo de texto elegível encontrado.")
-        sys.exit(0)
+        return 0
 
     system = (
         "Você é um Engenheiro Principal. Analise o código/arquivos abaixo e entregue um "
         "RESUMO CIRÚRGICO em PT-BR com no máximo 30 linhas: propósito, arquitetura, pontos críticos e riscos."
     )
-    print(f"[🔍 RAIO-X] {n_files} arquivo(s) coletados -> enviando para {model}...")
-    out = ask_llm(system, payload, model=model)
-    print(out)
+    res = ask_ergo(
+        payload,
+        system=system,
+        max_tokens=args.max_tokens,
+        use_litellm=not args.no_litellm,
+        allow_nim_fallback=not args.no_nim_fallback,
+    )
+
+    if args.json:
+        print(json.dumps({"files_collected": n_files, **res}, ensure_ascii=False, indent=2))
+        return 0 if res["success"] else 1
+
+    if not res["success"]:
+        print(f"[❌ ERRO] Raio-X falhou: {'; '.join(res['errors'])}", file=sys.stderr)
+        return 1
+
+    print(f"[🔍 RAIO-X] {n_files} arquivo(s) | provider={res['provider']} | {res['latency_ms']}ms")
+    print(res["content"])
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

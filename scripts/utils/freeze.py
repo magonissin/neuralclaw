@@ -23,15 +23,14 @@ def freeze_state():
 
     # Payload de Imortalidade
     state = {
-        "version": "V260.24",
+        "version": "V265.00-S",
         "git_sha": get_git_sha(),
         "timestamp": time.time(),
-        "last_session_roi": 4.75, # Valor dinâmico capturado do forjador
         "sockets": {
             "mesh": "SOVEREIGN",
-            "active_ports": [18789, 4000, 4096, 11434, 11435, 6379, 4100]
+            "active_ports": [18789, 4000, 4096, 4097, 8787, 9333, 9340, 6379, 11434],
         },
-        "session_summary": "Strike 14.1 - Masterpiece Skill Factory Implemented."
+        "session_summary": "NeuralClaw SOTA 2027 - Native Agent Skills Snapshot.",
     }
 
     try:
@@ -40,7 +39,7 @@ def freeze_state():
             pickle.dump(state, f)
 
         print(f"[OK ANCORADO] anchor.bin gerado com sucesso em {ANCHOR_PATH}")
-        print(f"DNA: {state['git_sha'][:8]} | ROI: {state['last_session_roi']}")
+        print(f"DNA: {state['git_sha'][:8]} | Version: {state['version']}")
     except Exception as e:
         print(f"[ERRO-FREEZE] Falha ao congelar estado: {e}")
         sys.exit(1)

@@ -10,7 +10,7 @@
 - SATÉLITE 4 (MOBILE) → `D:\antigravity-mobile-bridge` (GitHub: `magonissin/antigravity-mobile-bridge`) — HTTPS Always-On Mobile PWA (:9340)
 
 ## [SISTEMA OPERANTE]
-- PROMPT MESTRE (L1) → `C:\Users\<USER>\.gemini\GEMINI.md` — Comandante Antigravity 2.35.2 (V265.00-S)
+- PROMPT MESTRE (L1) → `C:\Users\<USER>\.gemini\GEMINI.md` — Comandante Antigravity 2.39.0 (V265.00-S)
 - EXECUTOR TÁTICO (L2) → `<WORKSPACE>\DRAGON.md` — Regras de cirurgia no metal e QA
 - DAEMON GATEWAY → `<WORKSPACE>\scripts\core\api_gateway.py` — :4097 FastAPI Swarm+Dashboard
 - DAEMON WRAPPER → `<WORKSPACE>\scripts\core\daemon_wrapper.ps1` — WinSW Boot isolado
@@ -31,7 +31,7 @@
 - PAIR MOBILE CLI → `<WORKSPACE>\pair-mobile.ps1` — Gestão silenciosa via WMI (-Start, -Stop, -Restart, -InstallStartup)
 - STARTUP SHORTCUT → `shell:startup\AntigravityMobileBridge.lnk` — Inicialização invisível no boot do Windows via `pythonw`
 - MODO ECONÔMICO DUAL → `<WORKSPACE>\scripts\tools\modo_economico.py` — Despacho paralelo OpenCode (:4000) + Gemini CLI
-- WORKFLOW ECONOMICO → `<WORKSPACE>\.agent\workflows\economico.md` — Workflow /ECONOMICO
+- SKILLS WORKSPACE → `<WORKSPACE>\.agents\skills\` (`economico`, `acordar`, `pulso`, `selar`, `salvar`, `purga`) + global `ergo-1-0` (inclui `raio-x`)
 - SKILLS EXPURGADAS → `C:\Users\<USER>\.gemini\config\skills_archive` — 1.209 skills arquivadas (-20k tokens/prompt)
 
 ## [CONTEXTO CRÍTICO]

@@ -112,6 +112,12 @@ litellm_settings:
   request_timeout: 45
   drop_params: true
   cache: true
+  cache_params:
+    type: redis
+    host: 127.0.0.1
+    port: 6379
+    ttl: 86400
+    supported_call_types: ["completion", "acompletion", "chat_completion", "achat_completion"]
 
 router_settings:
   routing_strategy: least-busy
@@ -123,10 +129,3 @@ router_settings:
     ContentPolicyViolationErrorRetries: 1
     AuthenticationErrorRetries: 2
   cooldown_time: 10
-
-cache:
-  type: redis
-  host: localhost
-  port: 6379
-  ttl: 86400
-  supported_call_types: ["completion", "acompletion", "chat_completion", "achat_completion"]

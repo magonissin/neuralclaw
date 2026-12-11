@@ -30,7 +30,6 @@ def test_engine():
         r"D:\neuralclaw\scripts\core\worktree_manager.py",
         r"D:\neuralclaw\scripts\verification\multiagent_qa_gate.py",
         r"D:\neuralclaw\scripts\core\multiagent_orchestrator.py",
-        r"D:\neuralclaw\scripts\tools\test_antigravity_bridge.py"
     ]
     for f in core_files:
         assert os.path.isfile(f), f"File {f} must exist"

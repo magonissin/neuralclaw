@@ -54,15 +54,18 @@ def get_last_plan_task():
 def generate_handoff(dry_run=False):
     version = get_system_version()
     timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    file_timestamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%m")
+    file_timestamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M")
 
     ports = {
         "Gateway": 18789,
         "LiteLLM": 4000,
         "OpenCode": 4096,
-        "Ollama": 11434,
+        "Daemon": 4097,
+        "Dashboard": 8787,
+        "Radio": 9333,
+        "AG Mobile": 9340,
         "Redis": 6379,
-        "Voice": 8765
+        "Ollama": 11434,
     }
 
     online_count = 0
@@ -108,15 +111,6 @@ def generate_handoff(dry_run=False):
         with open(filepath, 'w', encoding='utf-8') as f:
             f.write(content)
         print(f"✅ OK: {filename} gerado em {CHECKPOINT_DIR}")
-        
-        # [INTEGRAÇÃO HERMES] - Disparar Destilação Cognitiva
-        print("🧭 [SYSTEM] Triggering Hermes Postmortem...")
-        try:
-            script_path = os.path.join(PROJECT_ROOT, "scripts", "tools", "postmortem_hermes.py")
-            subprocess.run([sys.executable, script_path], check=False)
-        except Exception as e:
-            print(f"⚠️ WARN: Falha ao disparar Hermes: {e}")
-            
     except Exception as e:
         print(f"❌ ERRO: Falha ao escrever handoff: {e}")
 
