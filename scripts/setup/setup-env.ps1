@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 Write-Host "=== NeuralClaw — Setup de Variáveis de Ambiente ===" -ForegroundColor Cyan
 
 $vars = @(
@@ -7,7 +7,7 @@ $vars = @(
     @{Name = "GEMINI_API_KEY"; Hint = "AIza..." },
     @{Name = "TELEGRAM_BOT_TOKEN"; Hint = "8545..." },
     @{Name = "GITHUB_TOKEN"; Hint = "ghp_..." },
-    @{Name = "OPENCLAW_GATEWAY_TOKEN"; Hint = "antigravity2026" }
+    @{Name = "OPENCLAW_GATEWAY_TOKEN"; Hint = "defina-um-token-seguro" }
 )
 
 foreach ($v in $vars) {

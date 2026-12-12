@@ -93,14 +93,14 @@ def get_realtime_news(query: str, max_items: int = 6):
 
 
 def query_nvidia_nim_direct(prompt: str) -> dict:
-    """Fallback Tier 1: NVIDIA NIM Cloud (nemotron-3.5-lightning-30b) via API Oficial ultra-rápida (0.6s)."""
+    """Fallback Tier 1: NVIDIA NIM Cloud (nemotron-3-ultra-550b) via API Oficial."""
     url = "https://integrate.api.nvidia.com/v1/chat/completions"
     headers = {
         "Authorization": f"Bearer {NVIDIA_KEY}",
         "Content-Type": "application/json"
     }
     payload = {
-        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b",
         "messages": [
             {
                 "role": "system",
@@ -113,13 +113,13 @@ def query_nvidia_nim_direct(prompt: str) -> dict:
     }
     req = urllib.request.Request(url, headers=headers, data=json.dumps(payload).encode())
     try:
-        res = urllib.request.urlopen(req, timeout=30)
+        res = urllib.request.urlopen(req, timeout=60)
         data = json.loads(res.read().decode())
         msg = data["choices"][0]["message"]
         text = msg.get("content") or msg.get("reasoning_content") or "[Sem resposta]"
         usage = data.get("usage", {})
         return {
-            "text": f"[NVIDIA NIM 30B LIGHTNING - ATIVO]:\n{text}",
+            "text": f"[NVIDIA NIM 550B ULTRA - ATIVO]:\n{text}",
             "usage": {
                 "prompt_tokens": usage.get("prompt_tokens", 0),
                 "completion_tokens": usage.get("completion_tokens", 0),
@@ -151,7 +151,7 @@ def query_opencode_litellm(prompt: str) -> dict:
         data=json.dumps(payload).encode()
     )
     try:
-        res = urllib.request.urlopen(req, timeout=30)
+        res = urllib.request.urlopen(req, timeout=60)
         data = json.loads(res.read().decode())
         msg = data["choices"][0]["message"]
         text = msg.get("content") or msg.get("reasoning_content") or "[Sem resposta]"
@@ -165,14 +165,14 @@ def query_opencode_litellm(prompt: str) -> dict:
             }
         }
     except Exception as err:
-        # LiteLLM degradado -> Auto-fallback para NVIDIA NIM Direto
-        print(f"[🟡 WARN]: LiteLLM :4000 indisponível ({err}). Roteando para Fallback NVIDIA NIM 30B Lightning...", file=sys.stderr)
+        # LiteLLM degradado -> Auto-fallback para NVIDIA NIM 550B Direto
+        print(f"[🟡 WARN]: LiteLLM :4000 indisponível ({err}). Roteando para Fallback NVIDIA NIM 550B Ultra...", file=sys.stderr)
         return query_nvidia_nim_direct(prompt)
 
 
-def query_gemini_api_direct(prompt: str, api_key: str) -> dict:
+def query_gemini_api_direct(prompt: str, api_key: str, model: str = "gemini-3.5-flash") -> dict:
     """Fallback direto via REST API do Google AI Studio com zero dependência de binário."""
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}]
     }
@@ -189,6 +189,7 @@ def query_gemini_api_direct(prompt: str, api_key: str) -> dict:
     c_tok = usage.get("candidatesTokenCount") or (len(text) // 4)
     return {
         "text": text,
+        "model": model,
         "usage": {
             "prompt_tokens": p_tok,
             "completion_tokens": c_tok,
@@ -198,18 +199,17 @@ def query_gemini_api_direct(prompt: str, api_key: str) -> dict:
 
 
 def query_gemini_cli(prompt: str) -> dict:
-    """Motor 2: Gemini API com pool rotativo resiliente e fallback duplo (CLI / REST Direto)."""
+    """Motor 2: Gemini API (3.5 Flash permanente + fallback 2.5 Flash) com pool rotativo resiliente."""
     full_prompt = f"Atue como Oráculo Estratégico do NeuralClaw. Responda em PT-BR com precisão factual estrita e visão de produto:\n{prompt}"
     binary_path = os.path.expandvars(r"%USERPROFILE%\AppData\Local\Programs\gemini-api\gemini-api.exe")
-    
+    gemini_models = ("gemini-3.5-flash", "gemini-2.5-flash")
+
     # Carrega pool dinâmico de chaves (.env ou ambiente)
     keys_to_try = []
-    # 1. Chaves numeradas (1 a 10)
     for i in range(1, 11):
         k = os.getenv(f"GEMINI_API_KEY_{i}")
         if k and k not in keys_to_try:
             keys_to_try.append(k)
-    # 2. Chaves legadas
     for legacy in ["GEMINI_API_KEY_PRIMARY", "GEMINI_API_KEY_BACKUP", "GEMINI_API_KEY"]:
         k = os.getenv(legacy)
         if k and k not in keys_to_try:
@@ -217,22 +217,32 @@ def query_gemini_cli(prompt: str) -> dict:
 
     last_error = "Nenhuma chave Gemini disponível."
     for idx, current_key in enumerate(keys_to_try, 1):
-        # Tentativa 1: REST API nativo direta (mais estável, sem overhead de processo externo)
-        try:
-            return query_gemini_api_direct(full_prompt, current_key)
-        except urllib.error.HTTPError as he:
-            err_body = he.read().decode(errors="ignore")
-            last_error = f"HTTP {he.code}: {err_body[:150]}"
-            print(f"[🟡 WARN]: Gemini Chave {idx} oscilou ({he.code}). Chaveando para próxima...", file=sys.stderr)
+        # Tentativa 1: REST API nativo direta (3.5 Flash -> fallback 2.5 Flash)
+        rest_network_err = None
+        for gmodel in gemini_models:
+            try:
+                return query_gemini_api_direct(full_prompt, current_key, model=gmodel)
+            except urllib.error.HTTPError as he:
+                err_body = he.read().decode(errors="ignore")
+                last_error = f"{gmodel} HTTP {he.code}: {err_body[:150]}"
+                print(f"[🟡 WARN]: Gemini {gmodel} Chave {idx} oscilou ({he.code}). Tentando fallback...", file=sys.stderr)
+                continue
+            except Exception as e_direct:
+                rest_network_err = e_direct
+                last_error = f"{gmodel} REST: {e_direct}"
+                continue
+
+        if rest_network_err is None:
             continue
-        except Exception as e_direct:
-            # Tentativa 2: Fallback CLI local se REST falhar por rede/SSL
-            env = os.environ.copy()
-            env["GEMINI_API_KEY"] = current_key
+
+        # Tentativa 2: Fallback CLI local se REST falhar por rede/SSL
+        env = os.environ.copy()
+        env["GEMINI_API_KEY"] = current_key
+        for gmodel in gemini_models:
             try:
                 if os.path.exists(binary_path):
                     p = subprocess.run(
-                        [binary_path, "generate", full_prompt, "--model", "gemini-2.5-flash"],
+                        [binary_path, "generate", full_prompt, "--model", gmodel],
                         env=env,
                         capture_output=True,
                         text=True,
@@ -242,8 +252,9 @@ def query_gemini_cli(prompt: str) -> dict:
                     out = p.stdout.strip() if p.stdout else p.stderr.strip()
                 else:
                     p = subprocess.run(
-                        ["gemini.cmd", "-p", " "],
+                        ["gemini.cmd", "-m", gmodel, "-p", " "],
                         input=full_prompt,
+                        env=env,
                         shell=True,
                         capture_output=True,
                         text=True,
@@ -254,13 +265,14 @@ def query_gemini_cli(prompt: str) -> dict:
 
                 if "RESOURCE_EXHAUSTED" in out or "429" in out or "404" in out or not out:
                     last_error = out
-                    print(f"[🟡 WARN]: Gemini CLI Chave {idx} oscilou. Chaveando para próxima...", file=sys.stderr)
+                    print(f"[🟡 WARN]: Gemini CLI {gmodel} Chave {idx} oscilou. Tentando fallback...", file=sys.stderr)
                     continue
 
                 p_tok = len(full_prompt) // 4
                 c_tok = len(out) // 4
                 return {
                     "text": out,
+                    "model": gmodel,
                     "usage": {
                         "prompt_tokens": p_tok,
                         "completion_tokens": c_tok,
@@ -268,11 +280,11 @@ def query_gemini_cli(prompt: str) -> dict:
                     }
                 }
             except Exception as e_cli:
-                last_error = f"REST: {e_direct} | CLI: {e_cli}"
-                print(f"[🟡 WARN]: Gemini Chave {idx} falhou completamente. Tentando próxima...", file=sys.stderr)
+                last_error = f"REST: {rest_network_err} | CLI ({gmodel}): {e_cli}"
+                print(f"[🟡 WARN]: Gemini Chave {idx} ({gmodel}) falhou. Tentando próximo...", file=sys.stderr)
                 continue
 
-    return {"text": f"[❌ ERRO FATAL GEMINI CLI (Todas as Chaves Falharam)]: {last_error}", "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}}
+    return {"text": f"[❌ ERRO FATAL GEMINI CLI (Todas as Chaves Falharam)]: {last_error}", "model": "none", "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}}
 
 
 def run_economic(query: str, mode: str = "dual"):
@@ -326,6 +338,7 @@ Faça uma análise executiva e de mercado em tópicos:
         "opencode_output": res_opencode.get("text", ""),
         "opencode_usage": res_opencode.get("usage", {}),
         "gemini_output": res_gemini.get("text", ""),
+        "gemini_model": res_gemini.get("model", "gemini-3.5-flash"),
         "gemini_usage": res_gemini.get("usage", {})
     }
 
@@ -347,12 +360,12 @@ if __name__ == "__main__":
     print("=" * 65)
     
     if mode in ["dual", "tech"]:
-        print("\n### 🛠️ PERSPECTIVA TÉCNICA (Motor 1 - LiteLLM speed-king / NVIDIA NIM 30B Lightning):")
+        print("\n### 🛠️ PERSPECTIVA TÉCNICA (Motor 1 - Nemotron 3 Ultra 550B):")
         print(data["opencode_output"])
         print("\n" + "-" * 65)
         
     if mode in ["dual", "oracle"]:
-        print("### 🔮 PERSPECTIVA ESTRATÉGICA (Motor 2 - Gemini CLI Oracle):")
+        print(f"### 🔮 PERSPECTIVA ESTRATÉGICA (Motor 2 - {data['gemini_model']}):")
         print(data["gemini_output"])
         print("=" * 65)
         
@@ -360,10 +373,10 @@ if __name__ == "__main__":
     op_u = data["opencode_usage"]
     gem_u = data["gemini_usage"]
     if op_u:
-        print(f"  • Motor 1 Técnico (LiteLLM speed-king / NIM 30B):")
+        print(f"  • Motor 1 Técnico (Nemotron 3 Ultra 550B):")
         print(f"      - Total Consumido:    {op_u.get('total_tokens', 0):,} tokens ($0.00)")
     if gem_u:
-        print(f"  • Motor 2 Oráculo (Gemini 2.5 Flash):")
+        print(f"  • Motor 2 Oráculo ({data['gemini_model']}):")
         print(f"      - Total Consumido:    {gem_u.get('total_tokens', 0):,} tokens ($0.00)")
     print(f"  • Antigravity IDE (Conta Principal): 0 tokens gastos na busca e síntese!")
     print("=" * 65)

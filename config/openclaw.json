@@ -57,7 +57,7 @@
     "port": 18789,
     "mode": "local",
     "auth": {
-      "token": "antigravity2026"
+      "token": "${OPENCLAW_GATEWAY_TOKEN}"
     }
   },
   "memory": {},

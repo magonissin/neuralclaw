@@ -83,8 +83,8 @@ def ask_llm(system: str, prompt: str, model: str = "ergo-experimental", timeout:
         return _post_chat(
             "https://integrate.api.nvidia.com/v1/chat/completions",
             nim_key,
-            "nvidia/nemotron-3.5-lightning-30b-a3b",
+            "nvidia/nemotron-3-ultra-550b-a55b",
             system,
             prompt,
-            timeout=30,
+            timeout=60,
         )

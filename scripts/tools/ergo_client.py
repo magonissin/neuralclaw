@@ -6,7 +6,7 @@ Routes text-only / long-context (up to 1M tokens) requests to Amazon Ergo 1.0
 via:
   1) Local LiteLLM (:4000, model='ergo-experimental') if online
   2) Direct Numes API (https://api.numes.ai/api/v1, NUMES_API_KEY)
-  3) Direct Coarena API (https://api.coarena.ai/v1, COARENA_API_KEY)
+  3) Direct Coarena API (https://coarena.ai/api/v1, COARENA_API_KEY, model='ergo-1-0')
 With optional fallback to NVIDIA NIM if both Ergo providers are unavailable.
 """
 
@@ -16,10 +16,11 @@ import argparse
 import json
 import os
 import sys
+import threading
 import time
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar
 
 BASE_DIR = str(Path(__file__).resolve().parents[2])
 if BASE_DIR not in sys.path:
@@ -28,10 +29,33 @@ if BASE_DIR not in sys.path:
 from scripts.tools.agnostico_llm import _load_env, _sanitize
 
 ERGO_DIRECT_MODEL = "amazon/ergo-1.0:free"
+COARENA_DIRECT_MODEL = "ergo-1-0"
 DEFAULT_SYSTEM = (
     "Você é um assistente técnico objetivo do NeuralClaw. "
     "Responda com precisão factual e sem enrolação."
 )
+
+_T = TypeVar("_T")
+
+
+def _run_with_hard_timeout(fn: Callable[[], _T], timeout_s: float) -> _T:
+    """Executa fn em thread daemon com teto rígido de relógio (nunca trava no exit)."""
+    result: Dict[str, Any] = {}
+
+    def _target() -> None:
+        try:
+            result["value"] = fn()
+        except BaseException as exc:
+            result["error"] = exc
+
+    t = threading.Thread(target=_target, daemon=True)
+    t.start()
+    t.join(timeout=max(0.05, timeout_s))
+    if t.is_alive():
+        raise TimeoutError(f"Hard deadline exceeded ({timeout_s:.1f}s)")
+    if "error" in result:
+        raise result["error"]
+    return result["value"]
 
 
 def _post_ergo(
@@ -41,7 +65,7 @@ def _post_ergo(
     system: str,
     prompt: str,
     max_tokens: int,
-    timeout: int,
+    timeout: float,
 ) -> str:
     payload = {
         "model": model,
@@ -75,11 +99,12 @@ def ask_ergo(
     prompt: str,
     *,
     system: str = DEFAULT_SYSTEM,
-    max_tokens: int = 1500,
+    max_tokens: int = 2500,
     use_litellm: bool = True,
     allow_nim_fallback: bool = False,
+    deadline_s: float = 270.0,
 ) -> Dict[str, Any]:
-    """Queries Amazon Ergo 1.0 across LiteLLM :4000, Numes, and Coarena."""
+    """Queries Amazon Ergo 1.0 across LiteLLM :4000, Numes, and Coarena with hard deadline."""
     if not prompt or not prompt.strip():
         return {
             "success": False,
@@ -98,7 +123,7 @@ def ask_ergo(
             "http://127.0.0.1:4000/v1/chat/completions",
             os.getenv("LITELLM_API_KEY", "sk-litellm-openclaw"),
             "ergo-experimental",
-            45,
+            90,
         ))
     if numes_key := os.getenv("NUMES_API_KEY", "").strip():
         candidates.append((
@@ -106,15 +131,15 @@ def ask_ergo(
             "https://api.numes.ai/api/v1/chat/completions",
             numes_key,
             ERGO_DIRECT_MODEL,
-            45,
+            max(270, int(deadline_s)),
         ))
     if coarena_key := os.getenv("COARENA_API_KEY", "").strip():
         candidates.append((
             "coarena",
-            "https://api.coarena.ai/v1/chat/completions",
+            "https://coarena.ai/api/v1/chat/completions",
             coarena_key,
-            ERGO_DIRECT_MODEL,
-            8,
+            COARENA_DIRECT_MODEL,
+            90,
         ))
     if allow_nim_fallback:
         nim_key = (os.getenv("NVIDIA_API_KEY_A") or os.getenv("NVIDIA_API_KEY_B") or "").strip()
@@ -123,15 +148,24 @@ def ask_ergo(
                 "nvidia_nim",
                 "https://integrate.api.nvidia.com/v1/chat/completions",
                 nim_key,
-                "nvidia/nemotron-3.5-lightning-30b-a3b",
-                30,
+                "nvidia/nemotron-3-ultra-550b-a55b",
+                60,
             ))
 
     errors: List[str] = []
+    deadline_at = time.monotonic() + max(0.1, float(deadline_s))
     for name, url, key, model, timeout in candidates:
+        remaining = deadline_at - time.monotonic()
+        if remaining <= 0.05:
+            errors.append("deadline: total wall-clock budget exhausted")
+            break
+        eff_timeout = min(float(timeout), remaining)
         t0 = time.perf_counter()
         try:
-            content = _post_ergo(url, key, model, system, prompt, max_tokens, timeout)
+            content = _run_with_hard_timeout(
+                lambda: _post_ergo(url, key, model, system, prompt, max_tokens, eff_timeout),
+                eff_timeout,
+            )
             return {
                 "success": True,
                 "provider": name,
@@ -157,7 +191,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Query Amazon Ergo 1.0 via Numes/Coarena.")
     parser.add_argument("prompt", help="Prompt text to send to Ergo 1.0")
     parser.add_argument("--system", default=DEFAULT_SYSTEM, help="System instruction")
-    parser.add_argument("--max-tokens", type=int, default=1500, help="Max completion tokens (>=256)")
+    parser.add_argument("--max-tokens", type=int, default=2500, help="Max completion tokens (>=256)")
+    parser.add_argument("--deadline", type=float, default=270.0, help="Hard wall-clock deadline in seconds (default: 270)")
     parser.add_argument("--no-litellm", action="store_true", help="Skip localhost:4000")
     parser.add_argument("--nim-fallback", action="store_true", help="Allow NVIDIA NIM fallback")
     parser.add_argument("--file", default="", help="Optional file path to append to prompt")
@@ -179,6 +214,7 @@ def main() -> int:
         max_tokens=args.max_tokens,
         use_litellm=not args.no_litellm,
         allow_nim_fallback=args.nim_fallback,
+        deadline_s=args.deadline,
     )
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))

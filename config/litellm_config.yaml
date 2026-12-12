@@ -1,23 +1,23 @@
 ﻿model_list:
 
   # ═══════════════════════════════════════════════════════════
-  # TIER 1 & SPEED-KING: Motor Primário de Alta Velocidade (0.59s)
+  # TIER 1 & SPEED-KING: Motor Primário Nemotron 3 Ultra 550B
   # ═══════════════════════════════════════════════════════════
   - model_name: speed-king
     litellm_params:
-      model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
+      model: openai/nvidia/nemotron-3-ultra-550b-a55b
       api_base: https://integrate.api.nvidia.com/v1
       api_key: os.environ/NVIDIA_API_KEY_A
-      timeout: 20
+      timeout: 60
     model_info:
       order: 1
 
   - model_name: speed-king
     litellm_params:
-      model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
+      model: openai/nvidia/nemotron-3-ultra-550b-a55b
       api_base: https://integrate.api.nvidia.com/v1
       api_key: os.environ/NVIDIA_API_KEY_B
-      timeout: 20
+      timeout: 60
     model_info:
       order: 2
 
@@ -34,10 +34,10 @@
   # ═══════════════════════════════════════════════════════════
   - model_name: claude-3-5-sonnet-20241022
     litellm_params:
-      model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
+      model: openai/nvidia/nemotron-3-ultra-550b-a55b
       api_base: https://integrate.api.nvidia.com/v1
       api_key: os.environ/NVIDIA_API_KEY_A
-      timeout: 25
+      timeout: 60
     model_info:
       order: 1
 
@@ -54,10 +54,10 @@
   # ═══════════════════════════════════════════════════════════
   - model_name: gpt-4o-mini
     litellm_params:
-      model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
+      model: openai/nvidia/nemotron-3-ultra-550b-a55b
       api_base: https://integrate.api.nvidia.com/v1
       api_key: os.environ/NVIDIA_API_KEY_A
-      timeout: 20
+      timeout: 60
     model_info:
       order: 1
 
@@ -81,35 +81,14 @@
     model_info:
       order: 1
 
-  # ═══════════════════════════════════════════════════════════
-  # TIER EXPERIMENTAL (PLUGÁVEL): Amazon Ergo 1.0 (1M ctx, text-only)
-  # ═══════════════════════════════════════════════════════════
-  - model_name: ergo-experimental
-    litellm_params:
-      model: openai/amazon/ergo-1.0:free
-      api_base: https://api.numes.ai/api/v1
-      api_key: os.environ/NUMES_API_KEY
-      timeout: 45
-    model_info:
-      order: 1
-
-  - model_name: ergo-experimental
-    litellm_params:
-      model: openai/nvidia/nemotron-3-ultra-550b-a55b
-      api_base: https://integrate.api.nvidia.com/v1
-      api_key: os.environ/NVIDIA_API_KEY_A
-      timeout: 60
-    model_info:
-      order: 2
-
 general_settings:
   allow_unauthenticated_health_check: true
   background_health_checks: false
   allow_requests_on_db_unavailable: true
 
 litellm_settings:
-  num_retries: 3
-  request_timeout: 45
+  num_retries: 1
+  request_timeout: 90
   drop_params: true
   cache: true
   cache_params:
@@ -121,10 +100,10 @@ litellm_settings:
 
 router_settings:
   routing_strategy: least-busy
-  num_retries: 3
+  num_retries: 1
   retry_policy:
-    RateLimitErrorRetries: 3
-    TimeoutErrorRetries: 2
+    RateLimitErrorRetries: 1
+    TimeoutErrorRetries: 1
     InternalServerErrorRetries: 2
     ContentPolicyViolationErrorRetries: 1
     AuthenticationErrorRetries: 2

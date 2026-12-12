@@ -61,7 +61,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Raio-X massivo de código/arquivos via Ergo 1.0.")
     parser.add_argument("target", nargs="?", default=".", help="Arquivo ou diretório alvo")
     parser.add_argument("--max-chars", type=int, default=180_000, help="Limite de caracteres coletados")
-    parser.add_argument("--max-tokens", type=int, default=2000, help="Máximo de tokens na resposta")
+    parser.add_argument("--max-tokens", type=int, default=2500, help="Máximo de tokens na resposta")
+    parser.add_argument("--deadline", type=float, default=180.0, help="Teto rígido de tempo total em segundos (padrão: 180)")
     parser.add_argument("--no-litellm", action="store_true", help="Pula LiteLLM :4000 e vai direto para Numes/Coarena")
     parser.add_argument("--no-nim-fallback", action="store_true", help="Desativa fallback para NVIDIA NIM")
     parser.add_argument("--json", action="store_true", help="Imprime saída estruturada em JSON")
@@ -86,6 +87,7 @@ def main() -> int:
         max_tokens=args.max_tokens,
         use_litellm=not args.no_litellm,
         allow_nim_fallback=not args.no_nim_fallback,
+        deadline_s=args.deadline,
     )
 
     if args.json:

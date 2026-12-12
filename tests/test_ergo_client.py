@@ -99,3 +99,51 @@ def test_cli_file_flag_and_missing_file(tmp_path, monkeypatch, capsys):
     )
     assert ergo_client.main() == 1
     assert "File not found" in capsys.readouterr().err
+
+
+def test_coarena_official_endpoint_and_model(monkeypatch):
+    """CoArena usa endpoint oficial https://coarena.ai/api/v1 e modelo ergo-1-0."""
+    monkeypatch.delenv("NUMES_API_KEY", raising=False)
+    monkeypatch.setenv("COARENA_API_KEY", "test-coarena")
+
+    seen: dict[str, str] = {}
+
+    def _fake_post(url, api_key, model, system, prompt, max_tokens, timeout):
+        seen["url"] = url
+        seen["model"] = model
+        return "COARENA_OFFICIAL_OK"
+
+    with (
+        patch("scripts.tools.ergo_client._load_env"),
+        patch("scripts.tools.ergo_client._post_ergo", side_effect=_fake_post),
+    ):
+        res = ask_ergo("Ping", use_litellm=False)
+
+    assert res["success"] is True
+    assert res["provider"] == "coarena"
+    assert seen["url"] == "https://coarena.ai/api/v1/chat/completions"
+    assert seen["model"] == "ergo-1-0"
+
+
+def test_hard_wall_clock_deadline_aborts_hung_provider(monkeypatch):
+    """Hard wall-clock deadline aborta provider travado sem esperar infinito."""
+    import time
+
+    monkeypatch.setenv("NUMES_API_KEY", "test-numes")
+    monkeypatch.delenv("COARENA_API_KEY", raising=False)
+
+    def _hung_post(*args, **kwargs):
+        time.sleep(5)
+        return "NEVER"
+
+    with (
+        patch("scripts.tools.ergo_client._load_env"),
+        patch("scripts.tools.ergo_client._post_ergo", side_effect=_hung_post),
+    ):
+        t0 = time.perf_counter()
+        res = ask_ergo("Ping", use_litellm=False, deadline_s=0.25)
+        elapsed = time.perf_counter() - t0
+
+    assert res["success"] is False
+    assert elapsed < 1.5
+    assert any("Hard deadline exceeded" in err for err in res["errors"])

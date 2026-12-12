@@ -9,7 +9,7 @@ description: >-
 
 # ECONOMICO — Dual Search ($0.00)
 
-Dispara simultaneamente o **Motor Técnico** (`127.0.0.1:4000` `speed-king` com fallback NVIDIA NIM) e o **Oráculo Estratégico** (Gemini 2.5 Flash REST/CLI) para entregar dois laudos em 1 único turno.
+Dispara simultaneamente o **Motor Técnico** (`127.0.0.1:4000` `Nemotron 3 Ultra 550B` com fallback NVIDIA NIM) e o **Oráculo Estratégico** (`Gemini 3.5 Flash` com fallback `Gemini 2.5 Flash`) para entregar dois laudos em 1 único turno.
 
 ## Execução
 ```powershell
