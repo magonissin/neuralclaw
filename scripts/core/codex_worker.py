@@ -34,7 +34,7 @@ def select_model_profile(
         auto_model, auto_effort, reason = None, "medium", "standard"
 
     if model is not None or effort is not None:
-        return (model if model is not None else auto_model, effort or auto_effort, "manual")
+        return (model, effort or auto_effort, "manual")
     return auto_model, auto_effort, reason
 
 

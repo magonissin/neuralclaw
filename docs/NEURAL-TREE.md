@@ -59,6 +59,7 @@
 | :--- | :--- | :--- |
 | `/acordar` | `.agents/skills/acordar/SKILL.md` | Gera/lê `memory/ACTIVE_BRIEFING.md` (`scripts/core/services/nc_convo_ingestor.py`) + pulso TCP |
 | `/autonomo` | `.agents/skills/autonomo/SKILL.md` | Missões autônomas em worktrees paralelas + `verify_gate.py --codex-review` (Política A) |
+| `/blitzkrieg` | `.agents/skills/blitzkrieg/SKILL.md` | Operação paralela coordenada (Ordem de Batalha, `--allow`, staging + cola + revisão cruzada) |
 | `/pulso` | `.agents/skills/pulso/SKILL.md` | Check read-only dos 9 sockets, `Get-Service NeuralClaw*` e liveliness `:4000` |
 | `/economico` | `.agents/skills/economico/SKILL.md` | Dual Search paralelo `$0.00` (`Nemotron 550B` + `Gemini 3.5 Flash`) |
 | `/purga` | `.agents/skills/purga/SKILL.md` | Higienização de `.tmp/`, `*.pyc`, `__pycache__`, `Thumbs.db` com `-WhatIf` obrigatório |

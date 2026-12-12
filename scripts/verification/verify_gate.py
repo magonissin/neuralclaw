@@ -1,7 +1,7 @@
 """Single deterministic + cross-model verification gate for NeuralClaw branches/worktrees."""
 from __future__ import annotations
 
-import argparse, ast, asyncio, json, os, subprocess, sys
+import argparse, ast, asyncio, fnmatch, json, os, subprocess, sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -131,8 +131,8 @@ async def run_codex_review(
 
 
 def run_verify_gate(
-    cwd: str = ".", *, base: str = "main", files: Optional[List[str]] = None, max_files: int = 15,
-    pytest_target: str = "tests/", skip_pytest: bool = False, codex_review: bool = False,
+    cwd: str = ".", *, base: str = "main", files: Optional[List[str]] = None, allow: Optional[List[str]] = None,
+    max_files: int = 15, pytest_target: str = "tests/", skip_pytest: bool = False, codex_review: bool = False,
     codex_model: Optional[str] = None, codex_effort: Optional[str] = None, codex_timeout: int = 180,
 ) -> Dict[str, Any]:
     root = Path(cwd).resolve()
@@ -146,6 +146,8 @@ def run_verify_gate(
     gate = MultiAgentQAGate()
 
     scope_ok = len(target_files) <= max_files
+    out_of_scope = [f for f in target_files if allow and not any(fnmatch.fnmatch(f.replace("\\", "/"), p) for p in allow)]
+    ownership_ok = not out_of_scope
     file_errors: List[str] = []
     for rel in target_files:
         fp = root / rel
@@ -173,7 +175,7 @@ def run_verify_gate(
         tail = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[-1000:]
         pytest_res = {"status": "PASS" if proc.returncode == 0 else "FAIL", "passed": proc.returncode == 0, "exit_code": proc.returncode, "output_tail": tail}
 
-    deterministic_ok = scope_ok and not file_errors and not secret_hits and pytest_res["passed"]
+    deterministic_ok = scope_ok and ownership_ok and not file_errors and not secret_hits and pytest_res["passed"]
     if codex_review and deterministic_ok:
         diff_text = collect_review_diff(root, base, untracked)
         codex_res = asyncio.run(run_codex_review(root, diff_text, files=target_files, model=codex_model, effort=codex_effort, timeout_sec=codex_timeout))
@@ -189,6 +191,7 @@ def run_verify_gate(
         "files_checked": len(target_files),
         "checks": {
             "scope": {"passed": scope_ok, "count": len(target_files), "max_files": max_files, "files": target_files},
+            "ownership": {"passed": ownership_ok, "violations": out_of_scope},
             "files": {"passed": not file_errors, "errors": file_errors},
             "secrets": {"passed": not secret_hits, "violations": secret_hits},
             "pytest": pytest_res,
@@ -200,7 +203,8 @@ def run_verify_gate(
 def main() -> int:
     ap = argparse.ArgumentParser(description="Deterministic + Cross-Model Verification Gate.")
     ap.add_argument("--cwd", default="."); ap.add_argument("--base", default="main")
-    ap.add_argument("--files", nargs="*", default=None); ap.add_argument("--max-files", type=int, default=15)
+    ap.add_argument("--files", nargs="*", default=None); ap.add_argument("--allow", nargs="*", default=None)
+    ap.add_argument("--max-files", type=int, default=15)
     ap.add_argument("--pytest-target", default="tests/"); ap.add_argument("--skip-pytest", action="store_true")
     ap.add_argument("--codex-review", action="store_true"); ap.add_argument("--codex-model", default=None)
     ap.add_argument("--codex-effort", default=None); ap.add_argument("--codex-timeout", type=int, default=180)
@@ -208,7 +212,7 @@ def main() -> int:
     args = ap.parse_args()
 
     res = run_verify_gate(
-        args.cwd, base=args.base, files=args.files, max_files=args.max_files,
+        args.cwd, base=args.base, files=args.files, allow=args.allow, max_files=args.max_files,
         pytest_target=args.pytest_target, skip_pytest=args.skip_pytest,
         codex_review=args.codex_review, codex_model=args.codex_model,
         codex_effort=args.codex_effort, codex_timeout=args.codex_timeout,

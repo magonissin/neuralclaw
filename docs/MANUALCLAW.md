@@ -12,6 +12,7 @@
 | **4** | **`ergo-1-0`** | Ler/resumir logs enormes, docs longos ou diffs extensos (1M ctx). | **$0** · Só texto · Sem segredos |
 | **5** | **`codex-bridge`** | 1 revisão rápida do Codex, `--health`, ou OAuth 1-clique (`Codex Login` no Desktop). | Sob pedido · `read_only` padrão |
 | **6** | **`codex-council`** | Missões médias/grandes (1 thread / 2 turnos: `Architect [medium] → Packer [low]`). | Prompt cached · `read_only` |
+| **7** | **`/blitzkrieg`** | Missões grandes em paralelo (Antigravity + Codex `--write`, `--allow`, staging e revisão cruzada). | Máx. 4 agentes (2 testados) |
 
 ## 2. Regra de Ouro da Sinergia
 1. **Filtrar barato:** use `ergo-1-0` (logs/docs) ou `deepwiki` (repos externos) ou `/economico` (opinião $0) para reduzir tudo a poucos pontos.

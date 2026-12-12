@@ -14,6 +14,7 @@ def _init_repo(repo_dir: Path) -> None:
     subprocess.run(["git", "init", "-b", "main"], cwd=str(repo_dir), check=True, capture_output=True)
     subprocess.run(["git", "config", "user.name", "Tester"], cwd=str(repo_dir), check=True, capture_output=True)
     subprocess.run(["git", "config", "user.email", "t@nc.local"], cwd=str(repo_dir), check=True, capture_output=True)
+    (repo_dir / ".gitignore").write_text("__pycache__/\n.pytest_cache/\n", encoding="utf-8")
     (repo_dir / "tests").mkdir()
     (repo_dir / "tests" / "test_ok.py").write_text("def test_ok():\n    assert True\n", encoding="utf-8")
     subprocess.run(["git", "add", "."], cwd=str(repo_dir), check=True, capture_output=True)
@@ -120,6 +121,13 @@ def test_failure_path_syntax_bom_placeholder_secret_pytest_and_auth_expired(tmp_
 
     bad_base = verify_gate.run_verify_gate(str(repo), base="nonexistent-branch", skip_pytest=True)
     assert bad_base["passed"] is False and "Invalid git base ref" in bad_base.get("error", "")
+
+    (repo / "shared.py").write_text("x = 1\n", encoding="utf-8")
+    deny_res = verify_gate.run_verify_gate(str(repo), allow=["mine.py"], skip_pytest=True)
+    assert deny_res["passed"] is False and "shared.py" in deny_res["checks"]["ownership"]["violations"]
+    allow_res = verify_gate.run_verify_gate(str(repo), allow=["*.py"], skip_pytest=True)
+    assert allow_res["passed"] is True
+    (repo / "shared.py").unlink()
 
     (repo / "good.py").write_text("x = 1\n", encoding="utf-8")
     auth_fail = {"status": "FAIL", "passed": False, "verdict": "REJECT", "blocking_issues": ["revoked"], "summary": "err", "auth_expired": True}

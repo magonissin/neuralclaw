@@ -133,3 +133,4 @@ def test_select_model_profile_tiers_no_false_positives_and_override():
     assert codex_worker.select_model_profile("review", text="ok", files=[f"f{i}.py" for i in range(12)]) == (None, "high", "large_diff")
 
     assert codex_worker.select_model_profile("architect", text="oauth secret", model="gpt-6.2-sol", effort="low") == ("gpt-6.2-sol", "low", "manual")
+    assert codex_worker.select_model_profile("bridge", text="Resumo curto", effort="medium") == (None, "medium", "manual")
