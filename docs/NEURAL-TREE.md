@@ -47,6 +47,8 @@
   - **Motor 2 (Oráculo):** **`gemini-3.5-flash`** (configurado também em `%USERPROFILE%\.gemini\settings.json`) com fallback automático para **`gemini-2.5-flash`** sobre pool rotativo de chaves no `.env`.
 - **Ergo 1.0 & Raio-X (`scripts/tools/ergo_client.py` + `scripts/tools/raio_x.py`):**
   - Failover `LiteLLM :4000` → **Numes** (`https://api.numes.ai/api/v1`, `amazon/ergo-1.0:free`) → **CoArena** (`https://coarena.ai/api/v1`, `ergo-1-0`) → fallback opcional NIM 550B, com *hard wall-clock deadline* (`--deadline 270`).
+- **OpenAI Codex SDK (`openai_codex 0.174.0`):**
+  - Núcleo enxuto (`scripts/core/codex_worker.py` 119L), ponte 1-turno (`scripts/core/services/codex_bridge.py` 180L, threads em `.tmp/codex_threads.json`, ícone Desktop `Codex Login.lnk`) e Conselho 1-thread / 2-turnos (`scripts/core/services/codex_council.py` 195L, `Architect [medium]` → `Packer [low]`).
 
 ---
 
@@ -70,13 +72,13 @@
 
 ---
 
-## 5. Inventário de Módulos Reais & Suíte de Testes (`21/21 PASS`)
+## 5. Inventário de Módulos Reais & Suíte de Testes (`20/20 PASS`)
 
 - **Core & Orquestração:** `scripts/core/api_gateway.py`, `scripts/core/multiagent_orchestrator.py`, `scripts/core/worktree_manager.py`, `scripts/core/agentapi_worker.py`, `scripts/core/codex_worker.py`, `scripts/core/services/codex_bridge.py`, `scripts/core/services/codex_council.py`, `scripts/core/services/nc_convo_ingestor.py`, `scripts/core/services/chroma_repository.py`, `scripts/core/memory_sweeper.py`, `scripts/core/mutex_lock.py`, `scripts/mcp_server_neuralclaw.py`.
 - **Mobile Bridge & Rádio:** `pair-mobile.ps1`, `scripts/bridge/antigravity_wifi_bridge.py`, `scripts/bridge/antigravity_port_finder.py`, `scripts/bridge/pair_mobile.py`, `scripts/bridge/emit_radio.py`.
 - **Gates, Selagem & Ferramentas:** `scripts/verification/pre_push_gate.py`, `scripts/verification/multiagent_qa_gate.py`, `scripts/verification/unify_gate.py`, `scripts/tools/ghost_seal.py`, `scripts/tools/auditar_diff.py`, `scripts/utils/freeze.py`, `scripts/utils/unseal_pat.py`, `scripts/utils/auto_sync.py`, `scripts/utils/sanitize_encoding.py`, `scripts/fix-encoding.py`.
 - **UI & Documentação:** `public/causal-dashboard.html`, `public/vendor/cytoscape.min.js`, `README.md`, `AGENTS.md`, `DRAGON.md`, `MEMORY.md`, `SPEC.md`, `docs/NEURAL-TREE.md`, `docs/MANUALCLAW.md`.
-- **Testes (`pytest.ini` → `testpaths = tests`, 7 arquivos / 21 testes):**
+- **Testes (`pytest.ini` → `testpaths = tests`, 7 arquivos / 20 testes):**
   - `tests/test_adversarial_scenarios.py`
   - `tests/test_codex_bridge.py`
   - `tests/test_codex_council.py`

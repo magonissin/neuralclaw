@@ -1,0 +1,180 @@
+"""NeuralClaw Antigravity <-> Codex Bridge (1-turn delegation + native OAuth)."""
+from __future__ import annotations
+
+import argparse, asyncio, json, os, subprocess, sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+BASE_DIR = str(Path(__file__).resolve().parents[3])
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from openai_codex import AsyncCodex, Sandbox
+from scripts.core.codex_worker import build_config, format_context_prompt, health_check, is_auth_error, open_thread, resolve_codex_bin, run_turn, write_json_atomic
+
+DEFAULT_THREADS_FILE = Path(BASE_DIR) / ".tmp" / "codex_threads.json"
+
+
+def _load_map(threads_file: Optional[Path] = None) -> Dict[str, str]:
+    path = threads_file or DEFAULT_THREADS_FILE
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {str(k): str(v) for k, v in data.items() if k and v} if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def get_bound_thread(conversation_id: str, threads_file: Optional[Path] = None) -> Optional[str]:
+    return _load_map(threads_file).get(conversation_id) if conversation_id else None
+
+
+def bind_thread(conversation_id: str, thread_id: str, threads_file: Optional[Path] = None) -> None:
+    if conversation_id and thread_id:
+        mapping = _load_map(threads_file)
+        mapping[conversation_id] = thread_id
+        write_json_atomic(threads_file or DEFAULT_THREADS_FILE, mapping)
+
+
+def clear_bound_thread(conversation_id: str, threads_file: Optional[Path] = None) -> bool:
+    mapping = _load_map(threads_file)
+    if not conversation_id or conversation_id not in mapping:
+        return False
+    del mapping[conversation_id]
+    write_json_atomic(threads_file or DEFAULT_THREADS_FILE, mapping)
+    return True
+
+
+def extract_conversation_context(conversation_id: str, *, brain_dir: Optional[Path] = None, max_turns: int = 8, max_chars: int = 5000) -> str:
+    if not conversation_id or not conversation_id.strip() or max_turns <= 0:
+        return ""
+    t_path = (brain_dir or (Path.home() / ".gemini" / "antigravity" / "brain")) / conversation_id.strip() / ".system_generated" / "logs" / "transcript.jsonl"
+    if not t_path.is_file():
+        return ""
+    turns: List[str] = []
+    try:
+        with t_path.open("r", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                try:
+                    entry = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                src, st = str(entry.get("source", "")).upper(), str(entry.get("type", "")).upper()
+                tag = "USER" if src in ("USER_EXPLICIT", "USER") and st == "USER_INPUT" else ("MODEL" if src == "MODEL" and st == "PLANNER_RESPONSE" else "")
+                content = str(entry.get("content") or "").strip() if tag else ""
+                if content:
+                    turns.append(f"[{tag}] {content[:600]}{'...' if len(content) > 600 else ''}")
+    except Exception:
+        return ""
+    joined = "\n".join(turns[-max_turns:])
+    return joined[-max_chars:] if len(joined) > max_chars else joined
+
+
+async def dispatch_order(
+    conversation_id: str, order: str, *, cwd: str = r"D:\neuralclaw", sandbox: Sandbox = Sandbox.read_only,
+    max_turns: int = 8, brain_dir: Optional[Path] = None, threads_file: Optional[Path] = None,
+    model: Optional[str] = None, effort: Optional[str] = None, timeout_sec: int = 180,
+) -> Dict[str, Any]:
+    if not order or not order.strip():
+        return {"success": False, "thread_id": None, "auth_expired": False, "error": "Empty order rejected."}
+    resolved = str(Path(cwd).resolve())
+    if not os.path.isdir(resolved):
+        return {"success": False, "thread_id": None, "auth_expired": False, "error": f"Working directory does not exist: {resolved}"}
+
+    existing_tid = get_bound_thread(conversation_id, threads_file) if conversation_id else None
+    context, fallback = "", None
+    try:
+        async with AsyncCodex(build_config(resolved)) as codex:
+            thread, resumed, fallback = await open_thread(codex, cwd=resolved, sandbox=sandbox, model=model, ephemeral=(not bool(conversation_id)), resume_thread_id=existing_tid)
+            if not resumed and conversation_id and max_turns > 0:
+                context = await asyncio.get_running_loop().run_in_executor(None, lambda: extract_conversation_context(conversation_id, brain_dir=brain_dir, max_turns=max_turns))
+            res = await run_turn(thread, format_context_prompt(order, context), cwd=resolved, sandbox=sandbox, model=model, effort=effort, timeout_sec=timeout_sec)
+            if resumed and not res["success"] and not res["auth_expired"]:
+                fallback = res.get("error") or "resumed turn failed"
+                if conversation_id and max_turns > 0 and not context:
+                    context = await asyncio.get_running_loop().run_in_executor(None, lambda: extract_conversation_context(conversation_id, brain_dir=brain_dir, max_turns=max_turns))
+                thread, resumed, _ = await open_thread(codex, cwd=resolved, sandbox=sandbox, model=model, ephemeral=False)
+                res = await run_turn(thread, format_context_prompt(order, context), cwd=resolved, sandbox=sandbox, model=model, effort=effort, timeout_sec=timeout_sec)
+    except Exception as exc:
+        err = str(exc)
+        return {"success": False, "thread_id": existing_tid, "auth_expired": is_auth_error(err), "error": err, "context_injected": bool(context), "resumed": False}
+
+    if res.get("success") and conversation_id and res.get("thread_id"):
+        bind_thread(conversation_id, res["thread_id"], threads_file)
+    res["context_injected"], res["resumed"] = bool(context), resumed
+    if fallback is not None:
+        res["resume_fallback"] = fallback
+    return res
+
+
+def run_native_login(cwd: str = r"D:\neuralclaw") -> Dict[str, Any]:
+    codex_bin, resolved = resolve_codex_bin(), str(Path(cwd).resolve())
+    subprocess.run([codex_bin, "logout"], cwd=resolved, capture_output=True, text=True, check=False)
+    print("[Codex Login] Abrindo navegador para autenticacao ChatGPT...", flush=True)
+    proc = subprocess.run([codex_bin, "login"], cwd=resolved, check=False)
+    if proc.returncode != 0:
+        return {"status": "FAIL", "logged_in": False, "auth_expired": True, "error": f"codex login failed (exit {proc.returncode})"}
+    hc = asyncio.run(health_check(resolved))
+    return {**hc, "logged_in": hc["status"] == "PASS"}
+
+
+def install_desktop_shortcut(shortcut_name: str = "Codex Login.lnk") -> Path:
+    py_exe, script = str(Path(sys.executable).resolve()), str(Path(__file__).resolve())
+    ps = (
+        "$d=[Environment]::GetFolderPath('Desktop');$p=Join-Path $d '" + shortcut_name + "';"
+        "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
+        f"$s.TargetPath='{py_exe}';$s.Arguments='\"{script}\" --login --pause';"
+        f"$s.WorkingDirectory='{BASE_DIR}';$s.IconLocation='shell32.dll,44';"
+        "$s.Description='Autenticar OpenAI Codex (ChatGPT OAuth)';$s.Save();Write-Output $p"
+    )
+    proc = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or "Failed creating Desktop shortcut.")
+    created = Path(proc.stdout.strip().splitlines()[-1])
+    if not created.is_file():
+        raise RuntimeError(f"Shortcut not found: {created}")
+    return created
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Delegate, health-check, or authenticate Codex.")
+    ap.add_argument("conversation_id", nargs="?", default=""); ap.add_argument("order", nargs="?", default="")
+    ap.add_argument("--cwd", default=r"D:\neuralclaw"); ap.add_argument("--write", action="store_true")
+    ap.add_argument("--turns", type=int, default=0); ap.add_argument("--model", default=None)
+    ap.add_argument("--effort", default=None); ap.add_argument("--timeout", type=int, default=180)
+    ap.add_argument("--health", action="store_true"); ap.add_argument("--login", action="store_true")
+    ap.add_argument("--pause", action="store_true"); ap.add_argument("--install-shortcut", action="store_true")
+    ap.add_argument("--clear", action="store_true"); ap.add_argument("--json", action="store_true")
+    args = ap.parse_args()
+
+    if args.install_shortcut:
+        lnk = install_desktop_shortcut()
+        print(json.dumps({"success": True, "shortcut": str(lnk)}, ensure_ascii=False) if args.json else f"[OK] Atalho criado: {lnk}")
+        return 0
+    if args.health:
+        hc = asyncio.run(health_check(args.cwd))
+        print(json.dumps(hc, ensure_ascii=False) if args.json else (f"[OK] Codex ({hc.get('auth_mode')}/{hc.get('plan_type')})" if hc["status"] == "PASS" else f"[ERRO] {hc.get('error')}"))
+        return 0 if hc["status"] == "PASS" else 1
+    if args.login:
+        res = run_native_login(args.cwd)
+        print(json.dumps(res, ensure_ascii=False) if args.json else (f"[OK] Codex autenticado ({res.get('auth_mode')}/{res.get('plan_type')})." if res.get("logged_in") else f"[ERRO] {res.get('error')}"))
+        if args.pause:
+            input("Pressione Enter para fechar...")
+        return 0 if res.get("logged_in") else 1
+    if args.clear:
+        cid = "" if args.conversation_id == "-" else args.conversation_id
+        ok = clear_bound_thread(cid)
+        print(json.dumps({"cleared": ok, "conversation_id": cid}) if args.json else f"[OK] Thread removida={ok}")
+        return 0
+
+    cid = "" if args.conversation_id == "-" else args.conversation_id
+    res = asyncio.run(dispatch_order(cid, args.order, cwd=args.cwd, sandbox=Sandbox.workspace_write if args.write else Sandbox.read_only, max_turns=max(0, args.turns), model=args.model, effort=args.effort, timeout_sec=args.timeout))
+    print(json.dumps(res, ensure_ascii=False) if args.json else (f"[thread:{res.get('thread_id')}] {res.get('final_response')}" if res.get("success") else f"[ERRO] {res.get('error')}"), file=sys.stdout if (args.json or res.get("success")) else sys.stderr)
+    return 0 if res.get("success") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
