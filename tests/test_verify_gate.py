@@ -129,6 +129,10 @@ def test_failure_path_syntax_bom_placeholder_secret_pytest_and_auth_expired(tmp_
     assert allow_res["passed"] is True
     (repo / "shared.py").unlink()
 
+    with patch("scripts.verification.verify_gate.subprocess.run", side_effect=subprocess.TimeoutExpired(cmd="pytest", timeout=180)):
+        to_res = verify_gate.run_verify_gate(str(repo), files=["tests/test_ok.py"])
+    assert to_res["passed"] is False and to_res["checks"]["pytest"]["exit_code"] == 124
+
     (repo / "good.py").write_text("x = 1\n", encoding="utf-8")
     auth_fail = {"status": "FAIL", "passed": False, "verdict": "REJECT", "blocking_issues": ["revoked"], "summary": "err", "auth_expired": True}
     with patch("scripts.verification.verify_gate.run_codex_review", new=AsyncMock(return_value=auth_fail)):

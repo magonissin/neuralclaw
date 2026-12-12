@@ -171,9 +171,12 @@ def run_verify_gate(
     if not skip_pytest:
         env = dict(os.environ)
         env["PYTHONPATH"] = str(root) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
-        proc = subprocess.run([sys.executable, "-m", "pytest", pytest_target, "-v"], cwd=str(root), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
-        tail = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[-1000:]
-        pytest_res = {"status": "PASS" if proc.returncode == 0 else "FAIL", "passed": proc.returncode == 0, "exit_code": proc.returncode, "output_tail": tail}
+        try:
+            proc = subprocess.run([sys.executable, "-m", "pytest", pytest_target, "-v"], cwd=str(root), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180, check=False)
+            tail = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[-1000:]
+            pytest_res = {"status": "PASS" if proc.returncode == 0 else "FAIL", "passed": proc.returncode == 0, "exit_code": proc.returncode, "output_tail": tail}
+        except subprocess.TimeoutExpired:
+            pytest_res = {"status": "FAIL", "passed": False, "exit_code": 124, "output_tail": "pytest timeout after 180s"}
 
     deterministic_ok = scope_ok and ownership_ok and not file_errors and not secret_hits and pytest_res["passed"]
     if codex_review and deterministic_ok:

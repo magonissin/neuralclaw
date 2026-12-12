@@ -13,7 +13,7 @@
 | **5** | **`codex-bridge`** | 1 revisão rápida do Codex, `--health`, ou OAuth 1-clique (`Codex Login` no Desktop). | Sob pedido · `read_only` padrão |
 | **6** | **`codex-council`** | Planejar missões médias/grandes (1 thread / 2 turnos: `Architect → Packer`). | Prompt cached · `read_only` |
 | **7** | **`/autonomo`** | Executar 1 ou mais frentes em worktrees isoladas + `verify_gate.py --codex-review`. | Política A · zero toque na `main` |
-| **8** | **`/blitzkrieg`** | Missões grandes em paralelo (Antigravity + Codex `--write`) com Ordem de Batalha. | Máx. 4 agentes (2 testados) |
+| **8** | **`/blitzkrieg`** | Missões grandes em paralelo (Antigravity + Codex `--write`) com Ordem de Batalha. Veja `docs/BLITZMANUAL.md`. | Ótimo: 2–3 agentes (máx. 1–2 Codex; teto 4) |
 
 ## 2. Regras de Ouro (Uso Eficiente)
 1. **Filtrar barato:** use `ergo-1-0` (logs/docs), `deepwiki` (repos externos) ou `/economico` ($0) para reduzir tudo a poucos pontos antes de acionar o Codex.
