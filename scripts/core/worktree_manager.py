@@ -222,16 +222,26 @@ class WorktreeManager:
         return False
 
 
-    def merge_via_staging_worktree(
+    def _is_parent_clean_on(self, target_branch: str) -> tuple[bool, str]:
+        """Verifies the parent repository is clean and checked out on `target_branch`."""
+        br_res = self._run_git(["rev-parse", "--abbrev-ref", "HEAD"])
+        active_branch = br_res.stdout.strip()
+        if br_res.returncode != 0 or active_branch != target_branch:
+            return False, f"Parent repo on '{active_branch or 'unknown'}', expected '{target_branch}'"
+        st_res = self._run_git(["status", "--porcelain"])
+        if st_res.returncode != 0 or st_res.stdout.strip():
+            return False, "Parent repo has uncommitted changes"
+        return True, "OK"
+
+    def stage_branches(
         self,
         worker_branches: list[str],
         target_branch: str = "main",
         test_cmd: list[str] | None = None,
-    ) -> bool:
-        """
-        Safely unifies multiple worker branches via an ephemeral staging worktree.
-        The parent repository (IDE window) NEVER undergoes git checkout, avoiding UI flicker.
-        """
+        auto_merge: bool = False,
+        preserve_on_fail: bool = True,
+    ) -> Dict[str, Any]:
+        """Unifies worker branches in an ephemeral staging worktree and optionally merges to `target_branch`."""
         import uuid
         mission_id = f"mission-{uuid.uuid4().hex[:8]}"
         staging_branch = f"staging/{mission_id}"
@@ -240,54 +250,86 @@ class WorktreeManager:
         try:
             staging_path = self.create_worktree(staging_wt_name, staging_branch, base_ref=target_branch)
         except Exception as e:
-            print(f"[ERROR] Failed to create staging worktree: {e}")
-            return False
+            return {"success": False, "merged": False, "staging_branch": staging_branch, "test_output": "", "error": f"Staging worktree failed: {e}"}
+
+        success = False
+        merged = False
+        test_out = ""
+        err_msg: str | None = None
 
         try:
-            # 1. Merge worker branches into staging worktree
             for w_branch in worker_branches:
                 merge_res = subprocess.run(
                     ["git", "-C", staging_path, "merge", "--no-ff", w_branch, "-m", f"feat: integrate {w_branch} into staging"],
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
+                    capture_output=True, text=True, encoding="utf-8", errors="replace",
                 )
                 if merge_res.returncode != 0:
                     subprocess.run(["git", "-C", staging_path, "merge", "--abort"], capture_output=True)
-                    print(f"[ERROR] Conflict integrating {w_branch} into staging: {merge_res.stderr}")
-                    return False
+                    err_msg = f"Conflict integrating {w_branch} into staging: {merge_res.stderr.strip()}"
+                    return {"success": False, "merged": False, "staging_branch": staging_branch, "test_output": test_out, "error": err_msg}
 
-            # 2. Run test_cmd inside staging if provided
             if test_cmd:
+                env = dict(os.environ)
+                env["PYTHONPATH"] = staging_path + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
                 test_res = subprocess.run(
-                    test_cmd,
-                    cwd=staging_path,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
+                    test_cmd, cwd=staging_path, env=env,
+                    capture_output=True, text=True, encoding="utf-8", errors="replace",
                 )
+                test_out = ((test_res.stdout or "") + "\n" + (test_res.stderr or "")).strip()[-2000:]
                 if test_res.returncode != 0:
-                    print(f"[ERROR] Staging verification test failed:\n{test_res.stdout}\n{test_res.stderr}")
-                    return False
+                    err_msg = f"Staging verification failed (exit {test_res.returncode})"
+                    return {"success": False, "merged": False, "staging_branch": staging_branch, "test_output": test_out, "error": err_msg}
 
-            # 3. Fast-forward / merge into target_branch on parent repo without checkout
+            if not auto_merge:
+                success = True
+                return {"success": True, "merged": False, "staging_branch": staging_branch, "test_output": test_out, "error": None}
+
+            ok_parent, reason = self._is_parent_clean_on(target_branch)
+            if not ok_parent:
+                err_msg = f"Refusing auto-merge: {reason}"
+                return {"success": False, "merged": False, "staging_branch": staging_branch, "test_output": test_out, "error": err_msg}
+
             parent_merge = self._run_git(["merge", "--no-ff", staging_branch, "-m", f"feat(mission): merge {len(worker_branches)} workers via {staging_branch}"])
             if parent_merge.returncode != 0:
                 self._run_git(["merge", "--abort"])
-                print(f"[ERROR] Failed to merge staging into parent: {parent_merge.stderr}")
-                return False
+                err_msg = f"Failed merging staging into {target_branch}: {parent_merge.stderr.strip()}"
+                return {"success": False, "merged": False, "staging_branch": staging_branch, "test_output": test_out, "error": err_msg}
 
-            return True
+            success = True
+            merged = True
+            return {"success": True, "merged": True, "staging_branch": staging_branch, "test_output": test_out, "error": None}
 
         finally:
-            # 4. Clean up staging worktree and branch
-            self.remove_worktree(staging_wt_name, delete_branch=True, branch_name=staging_branch)
-            # Clean worker branches
-            for w_branch in worker_branches:
-                if self._branch_exists(w_branch):
-                    self._run_git(["branch", "-D", w_branch])
+            keep_staging_branch = success and not merged
+            self.remove_worktree(staging_wt_name, delete_branch=not keep_staging_branch, branch_name=staging_branch)
+            if merged or (not success and not preserve_on_fail):
+                for w_branch in worker_branches:
+                    if self._branch_exists(w_branch):
+                        self._run_git(["branch", "-D", w_branch])
+
+    def merge_via_staging_worktree(
+        self,
+        worker_branches: list[str],
+        target_branch: str = "main",
+        test_cmd: list[str] | None = None,
+        preserve_on_fail: bool = False,
+    ) -> bool:
+        """
+        Safely unifies multiple worker branches via an ephemeral staging worktree.
+        The parent repository (IDE window) NEVER undergoes git checkout, avoiding UI flicker.
+        """
+        res = self.stage_branches(
+            worker_branches=worker_branches,
+            target_branch=target_branch,
+            test_cmd=test_cmd,
+            auto_merge=True,
+            preserve_on_fail=preserve_on_fail,
+        )
+        if not res["success"] and res.get("error"):
+            print(f"[ERROR] {res['error']}")
+            if res.get("test_output"):
+                print(res["test_output"])
+        return bool(res["success"])
 
 if __name__ == "__main__":
     manager = WorktreeManager()

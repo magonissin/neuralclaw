@@ -1,7 +1,9 @@
 import os
+from pathlib import Path
 import sys
 
-sys.path.insert(0, r"D:\neuralclaw")
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.core.agentapi_worker import AgentAPIWorker
 from scripts.core.worktree_manager import WorktreeManager
@@ -26,10 +28,10 @@ def test_engine():
     print("\n=== 3. VERIFYING MULTIAGENT QA GATE ON INTEGRATED FILES ===")
     gate = MultiAgentQAGate()
     core_files = [
-        r"D:\neuralclaw\scripts\core\agentapi_worker.py",
-        r"D:\neuralclaw\scripts\core\worktree_manager.py",
-        r"D:\neuralclaw\scripts\verification\multiagent_qa_gate.py",
-        r"D:\neuralclaw\scripts\core\multiagent_orchestrator.py",
+        str(REPO_ROOT / "scripts" / "core" / "agentapi_worker.py"),
+        str(REPO_ROOT / "scripts" / "core" / "worktree_manager.py"),
+        str(REPO_ROOT / "scripts" / "verification" / "multiagent_qa_gate.py"),
+        str(REPO_ROOT / "scripts" / "core" / "multiagent_orchestrator.py"),
     ]
     for f in core_files:
         assert os.path.isfile(f), f"File {f} must exist"

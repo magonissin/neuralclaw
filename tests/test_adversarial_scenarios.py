@@ -9,9 +9,11 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
-sys.path.insert(0, r"D:\neuralclaw")
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.core.worktree_manager import WorktreeManager
 from scripts.verification.multiagent_qa_gate import MultiAgentQAGate
@@ -21,7 +23,7 @@ from scripts.core.agentapi_worker import AgentAPIWorker
 class TestAdversarialScenarios(unittest.TestCase):
 
     def setUp(self):
-        self.repo_root = Path(r"D:\neuralclaw").resolve()
+        self.repo_root = REPO_ROOT
         self.wm = WorktreeManager(repo_root=str(self.repo_root))
         self.gate = MultiAgentQAGate()
 
@@ -73,9 +75,8 @@ class TestAdversarialScenarios(unittest.TestCase):
         """
         Verifies that MultiAgentQAGate rejects syntax errors, BOMs, and forbidden placeholders.
         """
-        temp_dir = Path(r"D:\neuralclaw-worktrees\temp_qa_test")
-        temp_dir.mkdir(parents=True, exist_ok=True)
-        try:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            temp_dir = Path(tmp_dir)
             # 1. Syntax error
             bad_syntax = temp_dir / "bad_syntax.py"
             bad_syntax.write_text("def broken(:\n    pass\n", encoding="utf-8")
@@ -83,7 +84,7 @@ class TestAdversarialScenarios(unittest.TestCase):
             self.assertFalse(ok_s, "Must fail on syntax error")
             print(f"[OK] Syntax rejection caught: {msg_s}")
 
-            # 2. Forbidden placeholder (TODO / FIXME)
+            # 2. Forbidden placeholder token
             placeholder_file = temp_dir / "todo_leak.py"
             placeholder_file.write_text("# TO" + "DO: implement later\ndef ok(): return 1\n", encoding="utf-8")
             ok_p, msg_p = self.gate.check_zero_placeholders(str(placeholder_file))
@@ -96,8 +97,6 @@ class TestAdversarialScenarios(unittest.TestCase):
             ok_b, msg_b = self.gate.check_encoding(str(bom_file))
             self.assertFalse(ok_b, "Must fail on BOM signature")
             print(f"[OK] BOM rejection caught: {msg_b}")
-        finally:
-            shutil.rmtree(temp_dir, ignore_errors=True)
 
     def test_03_ensure_safety_commit_captures_uncommitted_work(self):
         """

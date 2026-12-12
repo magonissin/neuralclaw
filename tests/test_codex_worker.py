@@ -118,3 +118,18 @@ def test_failure_path_revoked_auth_propagates(tmp_path):
 
     assert hc["status"] == "FAIL" and hc["auth_expired"] is True
     assert turn["success"] is False and turn["auth_expired"] is True
+
+
+def test_select_model_profile_tiers_no_false_positives_and_override():
+    """Deterministic router: light tasks -> astra/low, PT-BR safe, high risk/large diff -> high, manual wins."""
+    assert codex_worker.select_model_profile("bridge", text="Resumo curto") == ("gpt-6.2-astra", "low", "light_task")
+    assert codex_worker.select_model_profile("review", text="short diff", files=["a.py"]) == ("gpt-6.2-astra", "low", "light_task")
+
+    assert codex_worker.select_model_profile("bridge", text="funciona eficiente total_tokens traceback") == ("gpt-6.2-astra", "low", "light_task")
+    assert codex_worker.select_model_profile("architect", text="funciona eficiente total_tokens traceback") == (None, "medium", "standard")
+
+    assert codex_worker.select_model_profile("architect", text="Refatorar fluxo oauth e secret") == (None, "high", "high_risk")
+    assert codex_worker.select_model_profile("review", text="ok", files=["scripts/core/worktree_manager.py"]) == (None, "high", "high_risk")
+    assert codex_worker.select_model_profile("review", text="ok", files=[f"f{i}.py" for i in range(12)]) == (None, "high", "large_diff")
+
+    assert codex_worker.select_model_profile("architect", text="oauth secret", model="gpt-6.2-sol", effort="low") == ("gpt-6.2-sol", "low", "manual")

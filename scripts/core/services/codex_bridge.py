@@ -10,7 +10,7 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from openai_codex import AsyncCodex, Sandbox
-from scripts.core.codex_worker import build_config, format_context_prompt, health_check, is_auth_error, open_thread, resolve_codex_bin, run_turn, write_json_atomic
+from scripts.core.codex_worker import build_config, format_context_prompt, health_check, is_auth_error, open_thread, resolve_codex_bin, run_turn, select_model_profile, write_json_atomic
 
 DEFAULT_THREADS_FILE = Path(BASE_DIR) / ".tmp" / "codex_threads.json"
 
@@ -84,27 +84,29 @@ async def dispatch_order(
     if not os.path.isdir(resolved):
         return {"success": False, "thread_id": None, "auth_expired": False, "error": f"Working directory does not exist: {resolved}"}
 
+    sel_model, sel_effort, route_reason = select_model_profile("bridge", text=order, model=model, effort=effort)
     existing_tid = get_bound_thread(conversation_id, threads_file) if conversation_id else None
     context, fallback = "", None
     try:
         async with AsyncCodex(build_config(resolved)) as codex:
-            thread, resumed, fallback = await open_thread(codex, cwd=resolved, sandbox=sandbox, model=model, ephemeral=(not bool(conversation_id)), resume_thread_id=existing_tid)
+            thread, resumed, fallback = await open_thread(codex, cwd=resolved, sandbox=sandbox, model=sel_model, ephemeral=(not bool(conversation_id)), resume_thread_id=existing_tid)
             if not resumed and conversation_id and max_turns > 0:
                 context = await asyncio.get_running_loop().run_in_executor(None, lambda: extract_conversation_context(conversation_id, brain_dir=brain_dir, max_turns=max_turns))
-            res = await run_turn(thread, format_context_prompt(order, context), cwd=resolved, sandbox=sandbox, model=model, effort=effort, timeout_sec=timeout_sec)
+            res = await run_turn(thread, format_context_prompt(order, context), cwd=resolved, sandbox=sandbox, model=sel_model, effort=sel_effort, timeout_sec=timeout_sec)
             if resumed and not res["success"] and not res["auth_expired"]:
                 fallback = res.get("error") or "resumed turn failed"
                 if conversation_id and max_turns > 0 and not context:
                     context = await asyncio.get_running_loop().run_in_executor(None, lambda: extract_conversation_context(conversation_id, brain_dir=brain_dir, max_turns=max_turns))
-                thread, resumed, _ = await open_thread(codex, cwd=resolved, sandbox=sandbox, model=model, ephemeral=False)
-                res = await run_turn(thread, format_context_prompt(order, context), cwd=resolved, sandbox=sandbox, model=model, effort=effort, timeout_sec=timeout_sec)
+                thread, resumed, _ = await open_thread(codex, cwd=resolved, sandbox=sandbox, model=sel_model, ephemeral=False)
+                res = await run_turn(thread, format_context_prompt(order, context), cwd=resolved, sandbox=sandbox, model=sel_model, effort=sel_effort, timeout_sec=timeout_sec)
     except Exception as exc:
         err = str(exc)
-        return {"success": False, "thread_id": existing_tid, "auth_expired": is_auth_error(err), "error": err, "context_injected": bool(context), "resumed": False}
+        return {"success": False, "thread_id": existing_tid, "auth_expired": is_auth_error(err), "error": err, "context_injected": bool(context), "resumed": False, "model_profile": {"model": sel_model or "default", "effort": sel_effort, "reason": route_reason}}
 
     if res.get("success") and conversation_id and res.get("thread_id"):
         bind_thread(conversation_id, res["thread_id"], threads_file)
     res["context_injected"], res["resumed"] = bool(context), resumed
+    res["model_profile"] = {"model": sel_model or "default", "effort": sel_effort, "reason": route_reason}
     if fallback is not None:
         res["resume_fallback"] = fallback
     return res

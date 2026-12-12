@@ -4,9 +4,12 @@ import subprocess
 import unittest
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
 class TestNewProjectSimulation(unittest.TestCase):
     def setUp(self):
-        self.workspaces_root = Path("d:/neuralclaw/workspaces")
+        self.workspaces_root = REPO_ROOT / "workspaces"
         self.sim_project_dir = self.workspaces_root / "sim-ecommerce-checkout"
         if self.sim_project_dir.exists():
             shutil.rmtree(self.sim_project_dir, ignore_errors=True)
@@ -72,7 +75,7 @@ if __name__ == "__main__":
         self.assertIn("ALL TESTS PASSED", run_test.stdout)
 
         # 4. Execucao do gerador agnostico de Grimorio (/selar-projeto)
-        generator_script = Path("d:/neuralclaw/scripts/tools/selar_projeto_generator.py").resolve()
+        generator_script = (REPO_ROOT / "scripts" / "tools" / "selar_projeto_generator.py").resolve()
         selar_res = subprocess.run([
             "python", str(generator_script), 
             str(self.sim_project_dir), 
@@ -97,7 +100,7 @@ if __name__ == "__main__":
         self.assertEqual(commit_res.returncode, 0, f"Commit falhou: {commit_res.stderr}")
 
         # 6. Verificacao de Isolamento Estrito: NeuralClaw NAO pode ter sido tocado
-        nc_status = subprocess.run(["git", "status", "--porcelain"], cwd="d:/neuralclaw", capture_output=True, text=True)
+        nc_status = subprocess.run(["git", "status", "--porcelain"], cwd=str(REPO_ROOT), capture_output=True, text=True)
         self.assertNotIn("sim-ecommerce-checkout", nc_status.stdout)
 
 if __name__ == "__main__":

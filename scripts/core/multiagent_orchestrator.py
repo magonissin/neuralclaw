@@ -20,7 +20,7 @@ import sys
 import time
 from typing import Any, Dict, List, Optional
 
-sys.path.insert(0, r"D:\neuralclaw")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.core.agentapi_worker import AgentAPIWorker
 from scripts.core.worktree_manager import WorktreeManager

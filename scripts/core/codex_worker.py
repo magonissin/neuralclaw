@@ -1,9 +1,9 @@
 """Shared async primitives for OpenAI Codex (`openai_codex` SDK)."""
 from __future__ import annotations
 
-import asyncio, json, os, random, tempfile
+import asyncio, json, os, random, re, tempfile
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Dict, Optional, Tuple, TypeVar
+from typing import Any, Awaitable, Callable, Dict, Optional, Sequence, Tuple, TypeVar
 
 from openai_codex import ApprovalMode, AsyncCodex, CodexConfig, Sandbox, is_retryable_error
 from openai_codex.api import ReasoningEffort
@@ -11,6 +11,31 @@ from openai_codex.client import _resolve_codex_bin
 
 T = TypeVar("T")
 _AUTH_MARKERS = ("refresh token", "revoked", "unauthorized", "sign in again", "log out and sign in", "401", "authentication", "not logged in")
+FAST_MODEL = "gpt-6.2-astra"
+_HIGH_RISK_RE = re.compile(r"\b(oauth|jwt|password|secret|private_key|api_key|credential|sql_injection|migration|deadlock|race_condition)\b", re.IGNORECASE)
+_CRITICAL_PATH_TOKENS = ("auth", "security", "pre_push_gate", "worktree_manager", ".github/workflows", "codex_bridge")
+
+
+def select_model_profile(
+    task_type: str, *, text: str = "", files: Sequence[str] = (), model: Optional[str] = None, effort: Optional[str] = None,
+) -> Tuple[Optional[str], str, str]:
+    """Deterministically picks (model, effort, reason); explicit overrides always win."""
+    low_files = [f.lower().replace("\\", "/") for f in files]
+    high_risk = bool(_HIGH_RISK_RE.search(text or "")) or any(tok in fp for fp in low_files for tok in _CRITICAL_PATH_TOKENS)
+    if high_risk:
+        auto_model, auto_effort, reason = None, "high", "high_risk"
+    elif task_type == "review" and (len(low_files) >= 12 or len(text) > 25000):
+        auto_model, auto_effort, reason = None, "high", "large_diff"
+    elif task_type == "bridge" and len(text.strip()) <= 600:
+        auto_model, auto_effort, reason = FAST_MODEL, "low", "light_task"
+    elif task_type == "review" and len(low_files) <= 3 and len(text) <= 6000:
+        auto_model, auto_effort, reason = FAST_MODEL, "low", "light_task"
+    else:
+        auto_model, auto_effort, reason = None, "medium", "standard"
+
+    if model is not None or effort is not None:
+        return (model if model is not None else auto_model, effort or auto_effort, "manual")
+    return auto_model, auto_effort, reason
 
 
 def resolve_codex_bin() -> str:

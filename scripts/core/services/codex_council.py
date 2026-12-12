@@ -10,7 +10,7 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from openai_codex import AsyncCodex, Sandbox
-from scripts.core.codex_worker import build_config, is_auth_error, open_thread, parse_effort, run_turn, write_json_atomic
+from scripts.core.codex_worker import build_config, is_auth_error, open_thread, parse_effort, run_turn, select_model_profile, write_json_atomic
 
 ARCHITECT_PROMPT = (
     "Você é ARCHITECT do NeuralClaw (D:\\neuralclaw, Windows/PowerShell 5.1). "
@@ -84,7 +84,7 @@ async def _json_turn(
 
 async def run_council(
     mission: str, *, cwd: str = r"D:\neuralclaw", context: str = "", deepwiki: bool = False,
-    model: Optional[str] = None, architect_effort: str = "medium", packer_effort: str = "low",
+    model: Optional[str] = None, architect_effort: Optional[str] = None, packer_effort: str = "low",
     timeout_sec: int = 120, state_file: Optional[Path] = None, session: str = "", reset: bool = False,
 ) -> Dict[str, Any]:
     if not mission or not mission.strip():
@@ -106,21 +106,26 @@ async def run_council(
             prev_tid, prev_turns = None, 0
 
     role, telemetry = "architect", {}
+    sel_model, sel_arch_effort, route_reason = select_model_profile("architect", text=mission, model=model, effort=architect_effort)
     overrides = ('mcp_servers.deepwiki.url="https://mcp.deepwiki.com/mcp"',) if deepwiki else ()
     try:
         arch_prompt = mission.strip() + (f"\n\nContexto adicional:\n{context.strip()}" if context and context.strip() else "")
         async with AsyncCodex(build_config(resolved, config_overrides=overrides)) as codex:
-            thread, resumed, fallback = await open_thread(codex, cwd=resolved, model=model, ephemeral=not bool(session.strip()), resume_thread_id=prev_tid, developer_instructions=ARCHITECT_PROMPT)
-            plan, telemetry["architect"] = await _json_turn(thread, "architect", arch_prompt, PLAN_SCHEMA, cwd=resolved, model=model, effort=architect_effort, timeout_sec=timeout_sec, resumed=resumed, fallback=fallback)
+            thread, resumed, fallback = await open_thread(codex, cwd=resolved, model=sel_model, ephemeral=not bool(session.strip()), resume_thread_id=prev_tid, developer_instructions=ARCHITECT_PROMPT)
+            plan, telemetry["architect"] = await _json_turn(thread, "architect", arch_prompt, PLAN_SCHEMA, cwd=resolved, model=sel_model, effort=sel_arch_effort, timeout_sec=timeout_sec, resumed=resumed, fallback=fallback)
             role = "packer"
             packer_prompt = f"{PACKER_PROMPT}\n\n" + json.dumps({"mission": mission.strip(), "plan": plan}, ensure_ascii=False)
-            order, telemetry["packer"] = await _json_turn(thread, "packer", packer_prompt, EXEC_ORDER_SCHEMA, cwd=resolved, model=model, effort=packer_effort, timeout_sec=timeout_sec, resumed=True)
+            order, telemetry["packer"] = await _json_turn(thread, "packer", packer_prompt, EXEC_ORDER_SCHEMA, cwd=resolved, model=sel_model, effort=packer_effort, timeout_sec=timeout_sec, resumed=True)
 
         if plan.get("needs_user_approval"):
             order["needs_user_approval"] = True
         tid, turns = getattr(thread, "id", None), prev_turns + 1
         write_json_atomic(target_state, {"session": session.strip() or None, "turns": turns, "mission": mission.strip(), "cwd": resolved, "thread_id": tid, "plan": plan})
-        out: Dict[str, Any] = {"success": True, "session": session.strip() or None, "session_turns": turns, "thread_id": tid, "plan": plan, "exec_order": order, "telemetry": telemetry, "state_file": str(target_state)}
+        out: Dict[str, Any] = {
+            "success": True, "session": session.strip() or None, "session_turns": turns, "thread_id": tid,
+            "model_profile": {"model": sel_model or "default", "architect_effort": sel_arch_effort, "packer_effort": packer_effort, "reason": route_reason},
+            "plan": plan, "exec_order": order, "telemetry": telemetry, "state_file": str(target_state),
+        }
         if session.strip() and turns >= 8:
             out["session_warning"] = "Sessão com 8+ rodadas; considere --reset para manter custo baixo."
         return out
@@ -171,7 +176,7 @@ def main() -> int:
     ap.add_argument("--session", default=""); ap.add_argument("--reset", action="store_true")
     ap.add_argument("--resume-packer", action="store_true"); ap.add_argument("--evidence-file", default="")
     ap.add_argument("--state-file", default=""); ap.add_argument("--model", default=None)
-    ap.add_argument("--effort", default="medium"); ap.add_argument("--packer-effort", default="low")
+    ap.add_argument("--effort", default=None); ap.add_argument("--packer-effort", default="low")
     ap.add_argument("--timeout", type=int, default=120); ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
