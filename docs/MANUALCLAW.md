@@ -42,3 +42,15 @@
 1. *"`/autonomo`: adicione limite de taxa em `scripts/tools/ergo_client.py` com testes da Tríade. Siga a Política A."*
 2. *"`/blitzkrieg`: AGENTE A (Antigravity) cria `scripts/tools/mod_a.py` + `tests/test_mod_a.py`; AGENTE B (Codex) cria `scripts/tools/mod_b.py` + `tests/test_mod_b.py`. No fim, faça a cola, rode `verify_gate --codex-review` e una na `main`."*
 3. *"`/goal` com `/blitzkrieg`: execute as 3 frentes independentes da lista X em paralelo, valide na staging e só me chame se travar ou tocar alto risco."*
+
+## 4. Protocolo Para Agentes Externos (2 Passos)
+
+> **Contexto físico obrigatório:** consulte `docs/NEURAL-TREE.md` (caminhos reais) e `AGENTS.md` (Windows/PowerShell 5.1, UTF-8 sem BOM, `pytest`) antes de propor arquivos ou comandos.
+
+1. **Passo 1 — Pedir `/plan` (sempre antes de editar):**
+   - Informe: **Objetivo**, **Modo** (`/autonomo` para 1–3 frentes no Antigravity; `/blitzkrieg` para missão grande dividindo Antigravity + Codex `--write`), **Frentes / Arquivos exclusivos** (ou peça divisão disjunta) e **Critério de Pronto** (`pytest` + `verify_gate`).
+2. **Passo 2 — Ordem de Execução:**
+   - Após validar o plano retornado, envie **`go`** (ou a **Ordem de Batalha numerada**: `AGENTE A: 1, 2...` / `AGENTE B: 1, 2...`).
+3. **Travas & Retorno:**
+   - Nunca peça edição direta na `main` nem `git push` automático.
+   - O metal retorna **`PASS + merge --no-ff` na `main`** (baixo risco) ou **`staging/<id>` verde aguardando `"go"`** (alto risco).
