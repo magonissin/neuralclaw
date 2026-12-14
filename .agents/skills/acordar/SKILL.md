@@ -20,7 +20,7 @@ if (-not (Test-Path "D:\neuralclaw\memory\ACTIVE_BRIEFING.md")) {
 ```powershell
 $ports = [ordered]@{
     "LiteLLM"=4000; "OpenCode"=4096; "Daemon"=4097; "Dashboard"=8787;
-    "Redis"=6379; "Radio"=9333; "AG Mobile"=9340; "Gateway"=18789; "Ollama"=11434
+    "Redis"=6379; "Radio"=9333; "AG Mobile"=9340; "MetalDoctor"=9345; "Gateway"=18789; "Ollama"=11434
 }
 foreach ($k in $ports.Keys) {
     $c = New-Object System.Net.Sockets.TcpClient
