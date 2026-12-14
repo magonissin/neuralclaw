@@ -150,7 +150,10 @@ def main() -> int:
     ap.add_argument("--health", action="store_true"); ap.add_argument("--login", action="store_true")
     ap.add_argument("--pause", action="store_true"); ap.add_argument("--install-shortcut", action="store_true")
     ap.add_argument("--clear", action="store_true"); ap.add_argument("--json", action="store_true")
+    ap.add_argument("--home", default=None)
     args = ap.parse_args()
+    if args.home:
+        os.environ["CODEX_HOME"] = args.home
 
     if args.install_shortcut:
         lnk = install_desktop_shortcut()

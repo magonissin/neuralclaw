@@ -30,6 +30,7 @@ foreach ($k in $ports.Keys) {
     $c.Close()
     Write-Host ("{0,-10} (:{1,-5}): {2}" -f $k, $ports[$k], $(if ($ok) { "ONLINE" } else { "OFFLINE" }))
 }
+C:\Users\vinic\AppData\Local\Programs\Python\Python313\python.exe "D:\neuralclaw\scripts\core\services\codex_bridge.py" --health
 ```
 
 ## 3. Relatório Executivo (3 Linhas)

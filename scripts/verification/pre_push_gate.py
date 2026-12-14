@@ -30,73 +30,73 @@ FORBIDDEN_PATTERNS = {
     'Private Key Block': re.compile(r'-----BEGIN (?:[A-Z ]+)?PRIVATE KEY-----')
 }
 
-def get_staged_or_tracked_files():
-    """Obtém arquivos em stage ou modificados para verificação."""
-    res = subprocess.run(['git', 'diff', '--cached', '--name-only'], capture_output=True, text=True)
-    staged = [f.strip() for f in res.stdout.splitlines() if f.strip()]
-    if staged:
-        return staged
-    # Se nada estiver em stage, verifica os arquivos rastreados no HEAD
-    res2 = subprocess.run(['git', 'ls-tree', '-r', '--name-only', 'HEAD'], capture_output=True, text=True)
-    return [f.strip() for f in res2.stdout.splitlines() if f.strip()]
+def git(*args):
+    return subprocess.run(["git", *args], check=True, stdout=subprocess.PIPE).stdout
+
+
+def outgoing_commits(args):
+    if not args:
+        # Manual review before publishing the current branch to origin.
+        branch = git("symbolic-ref", "--short", "HEAD").decode().strip()
+        ref = f"refs/remotes/origin/{branch}"
+        remote = git("for-each-ref", "--format=%(refname)", ref).decode().splitlines()
+        revision = f"{ref}..HEAD" if ref in remote else "HEAD"
+        return git("rev-list", revision).decode().splitlines()
+    if len(args) != 2:
+        raise ValueError("Uso: pre_push_gate.py [nome-do-remoto URL-do-remoto]")
+    commits = set()
+    for line in sys.stdin:
+        _, local, _, remote = line.split()
+        if not all(re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", oid)
+                   for oid in (local, remote)):
+            raise ValueError("OID invalido na entrada do hook pre-push")
+        if local.strip("0"):
+            rev = f"{remote}..{local}" if remote.strip("0") else local
+            commits.update(git("rev-list", rev).decode().splitlines())
+    return sorted(commits)
+
+
+def changed_blobs(*diff_args):
+    records = git(*diff_args, "--raw", "--no-abbrev", "-z", "--no-renames",
+                  "--diff-filter=AMT", "--").split(b"\0")
+    for header, path in zip(records[0:-1:2], records[1::2], strict=True):
+        _, mode, _, oid, _ = header.split()
+        if mode != b"160000":  # Gitlink to a submodule commit
+            yield os.fsdecode(path), oid.decode()
+
 
 def run_gate():
-    files = get_staged_or_tracked_files()
-    if not files:
-        print("[GATE] Nenhum arquivo para verificar.")
-        return 0
+    try:
+        entries = set()
+        for commit in outgoing_commits(sys.argv[1:]):
+            entries.update(changed_blobs("diff-tree", "--root", "--first-parent",
+                                         "-m", "-r", "--no-commit-id", commit))
+        if not sys.argv[1:]:
+            entries.update(changed_blobs("diff", "--cached"))
 
-    violations = []
-
-    for fp in files:
-        fl = fp.lower()
-        base = os.path.basename(fl)
-
-        # 1. Checagem de nomes e extensões proibidas
-        if any(fl.endswith(sfx) for sfx in FORBIDDEN_FILE_SUFFIXES):
-            violations.append((fp, 0, "Extensao Proibida (Possivel Chave/Banco/Log)"))
-            continue
-
-        if base in FORBIDDEN_FILENAMES:
-            violations.append((fp, 0, "Arquivo Sensivel Proibido (.env / Token)"))
-            continue
-
-        if not os.path.isfile(fp):
-            continue
-
-        # Pula binários seguros e imagens
-        if fl.endswith(('.png', '.ico', '.jpg', '.jpeg', '.gif', '.bin', '.exe', '.canvas')):
-            continue
-
-        # 2. Checagem de conteúdo regex
-        try:
-            with open(fp, 'r', encoding='utf-8', errors='ignore') as f:
-                for idx, line in enumerate(f, 1):
-                    for pat_name, pat in FORBIDDEN_PATTERNS.items():
-                        m = pat.search(line)
-                        if m:
-                            val = m.group(0)
-                            # Permite referências documentais e placeholders
-                            if any(k in val.lower() for k in ['example', 'placeholder', 'dummy', 'sk-litellm']):
-                                continue
-                            violations.append((fp, idx, f"{pat_name} -> {val[:8]}..."))
-        except Exception:
-            pass
-
+        violations = []
+        for path, oid in sorted(entries):
+            name = path.lower()
+            if name.endswith(FORBIDDEN_FILE_SUFFIXES) or os.path.basename(name) in FORBIDDEN_FILENAMES:
+                violations.append(f"{path}: arquivo proibido")
+                continue
+            if name.endswith((".png", ".ico", ".jpg", ".jpeg", ".gif", ".bin", ".exe", ".canvas")):
+                continue
+            content = git("cat-file", "blob", oid).decode("utf-8", errors="replace")
+            for number, line in enumerate(content.splitlines(), 1):
+                for label, pattern in FORBIDDEN_PATTERNS.items():
+                    for match in pattern.finditer(line):
+                        if not any(k in match[0].lower() for k in ("example", "placeholder", "dummy", "sk-litellm")):
+                            violations.append(f"{path}:{number}: {label} (blob {oid[:12]})")
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        print(f"[ERRO] Verificacao Git incompleta: {exc}", file=sys.stderr)
+        return 2
     if violations:
-        print("\n" + "=" * 65)
-        print("🚨 [ABORT] VIOLAÇÃO DE SEGURANÇA DETECTADA NO GATE PRÉ-PUSH!")
-        print("   O repositório é público. O push foi bloqueado para evitar vazamentos.")
-        print("=" * 65)
-        for fp, line_num, desc in violations:
-            loc = f":{line_num}" if line_num else ""
-            print(f"  ❌ {fp}{loc} — {desc}")
-        print("=" * 65)
-        print("💡 Ação: Remova o segredo ou adicione o arquivo ao .gitignore.\n")
+        print("\n".join(violations), file=sys.stderr)
         return 1
-
-    print("[✅ OK] Portão Pré-Push: Zero vazamentos detectados. Repositório 100% seguro.")
+    print("[OK] Verificacao dos objetos Git concluida.")
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(run_gate())

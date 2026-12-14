@@ -1,101 +1,420 @@
-# 📖 NEURAL-TREE.md — Arquitetura Física Real V265.20-S
-> *"Physical Evidence > Any Assumption."*
-> **Versão:** V265.20-S | **Data:** 2026-12-11 | **Ambiente:** Windows + PowerShell 5.1 + Python 3.13.1 + Antigravity 2.39.0
+# NEURAL-TREE — Mapa Físico do Repositório
 
----
+Atualizado em: 2026-12-13 23:15
 
-## 1. Camadas de Governança & Constelação
-
-| Camada / Repo | Localização Real | Papel |
-| :--- | :--- | :--- |
-| **Layer 1 (Comandante)** | `%USERPROFILE%\.gemini\GEMINI.md` | Identidade Co-Founder, Gates Zero-Defect, PT-BR |
-| **Layer 2 (Executor)** | `DRAGON.md` | Contrato tático e squad |
-| **Constituição Compartilhada** | `AGENTS.md` | Regras PowerShell 5.1, AST Gate, pytest |
-| **OpenCode Executor** | `%USERPROFILE%\.config\opencode\SOUL.md` | Cirurgia atômica no terminal |
-| **Fábrica Central** | `D:\neuralclaw` (`github.com/magonissin/neuralclaw`) | Hub principal de orquestração, skills e scripts |
-| **Satélite 1 (FinOps)** | `D:\llm-finops-gateway` | Semantic Cache + Budget Guard (`:8780`) |
-| **Satélite 2 (Cache)** | `D:\semantic-cache-gateway` | Proxy N-gram ultra-lean |
-| **Satélite 3 (Mesh)** | `D:\git-worktree-agent-mesh` | Sandboxes Git Worktree |
-| **Satélite 4 (Mobile)** | `D:\antigravity-mobile-bridge` | PWA Bridge HTTPS |
-
----
-
-## 2. Topologia Real do Metal (9 Sockets & WinSW)
-
-| Porta | Serviço | Config WinSW em `winsw/` | Operação Atual |
-| :-: | :--- | :--- | :--- |
-| `:4000` | LiteLLM Hub | `winsw/NeuralClawLiteLLM.xml` | Ativo via `scripts/core/litellm_wrapper.ps1` |
-| `:6379` | Redis Cache | Nativo Windows | Ativo em `127.0.0.1:6379` |
-| `:9333` | Watchdog / Radio | `winsw/NeuralClawHealer.xml` | Ativo em `127.0.0.1:9333` |
-| `:9340` | Mobile PWA Bridge | `pair-mobile.ps1` | Ativo em `:9340` (HTTPS) |
-| `:4096` | OpenCode Engine | `winsw/NeuralClawOpenCode.xml` | Sob demanda (WinSW `Stopped`) |
-| `:4097` | FastAPI Daemon | `winsw/NeuralClawDaemon.xml` | Sob demanda (`scripts/core/daemon_wrapper.ps1`) |
-| `:8787` | Dashboard UI | `winsw/NeuralClawDashboard.xml` | Sob demanda (`public/causal-dashboard.html`) |
-| `:11434` | Ollama Local | `winsw/NeuralClawOllamaA.xml` | Sob demanda (WinSW `Stopped`) |
-| `:18789` | OpenClaw Gateway | `winsw/NeuralClawGateway.xml` | Sob demanda (`config/openclaw.json`) |
-
-*(Nota: `winsw/NeuralClawVoice.xml` também permanece em `winsw/`. Serviços desativados `NeuralClawOculus`, `NeuralClawOllamaB` e `NeuralClawOllamaC` já tiveram seus `.xml` removidos do repositório.)*
-
----
-
-## 3. Roteamento de Inferência (`$0.00`)
-
-- **LiteLLM Hub (`:4000` — `config/litellm_config.yaml`):**
-  - Aliases `speed-king`, `claude-3-5-sonnet-20241022`, `gpt-4o-mini` e `deep-reasoning` roteiam para **`nvidia/nemotron-3-ultra-550b-a55b`** (NVIDIA NIM chaves A/B, `timeout: 60`) com fallback `openrouter/free` e cache Redis (`litellm_settings.cache_params`).
-- **Dual Search `/economico` (`scripts/tools/modo_economico.py`):**
-  - **Motor 1 (Técnico):** `Nemotron 3 Ultra 550B` (`127.0.0.1:4000` + fallback direto NVIDIA NIM).
-  - **Motor 2 (Oráculo):** **`gemini-3.5-flash`** (configurado também em `%USERPROFILE%\.gemini\settings.json`) com fallback automático para **`gemini-2.5-flash`** sobre pool rotativo de chaves no `.env`.
-- **Ergo 1.0 & Raio-X (`scripts/tools/ergo_client.py` + `scripts/tools/raio_x.py`):**
-  - Failover `LiteLLM :4000` → **Numes** (`https://api.numes.ai/api/v1`, `amazon/ergo-1.0:free`) → **CoArena** (`https://coarena.ai/api/v1`, `ergo-1-0`) → fallback opcional NIM 550B, com *hard wall-clock deadline* (`--deadline 270`).
-- **OpenAI Codex SDK (`openai_codex 0.174.0`):**
-  - Núcleo enxuto (`scripts/core/codex_worker.py`, roteador determinístico `select_model_profile()`: `gpt-6.2-astra/low` leve, `default/medium` padrão, `default/high` alto risco/diff grande), ponte 1-turno (`scripts/core/services/codex_bridge.py`, threads em `.tmp/codex_threads.json`, ícone Desktop `Codex Login.lnk`) e Conselho 1-thread / 2-turnos (`scripts/core/services/codex_council.py`, `Architect` → `Packer [low]`).
-
----
-
-## 4. Agent Skills Nativas (Antigravity v2.39.0) & Subagentes
-
-### 4.1 Skills do Workspace (`.agents/skills/`)
-| Comando | Arquivo | Função Real |
-| :--- | :--- | :--- |
-| `/acordar` | `.agents/skills/acordar/SKILL.md` | Gera/lê `memory/ACTIVE_BRIEFING.md` (`scripts/core/services/nc_convo_ingestor.py`) + pulso TCP |
-| `/autonomo` | `.agents/skills/autonomo/SKILL.md` | Missões autônomas em worktrees paralelas + `verify_gate.py --codex-review` (Política A) |
-| `/blitzkrieg` | `.agents/skills/blitzkrieg/SKILL.md` | Operação paralela coordenada (Ordem de Batalha, `--allow`, staging + cola + revisão cruzada) |
-| `/pulso` | `.agents/skills/pulso/SKILL.md` | Check read-only dos 9 sockets, `Get-Service NeuralClaw*` e liveliness `:4000` |
-| `/economico` | `.agents/skills/economico/SKILL.md` | Dual Search paralelo `$0.00` (`Nemotron 550B` + `Gemini 3.5 Flash`) |
-| `/purga` | `.agents/skills/purga/SKILL.md` | Higienização de `.tmp/`, `*.pyc`, `__pycache__`, `Thumbs.db` com `-WhatIf` obrigatório |
-| `/selar` | `.agents/skills/selar/SKILL.md` | `memory_sweeper.py` → `ghost_seal.py --seal` → `freeze.py` → `fix-encoding.py` → `emit_radio.py` |
-| `/salvar` | `.agents/skills/salvar/SKILL.md` | `fix-encoding.py` + `pre_push_gate.py` + stage explícito + commit semântico + `git push` |
-
-### 4.2 Skills Globais & Dynamic Workflows
-- **Globais (`%USERPROFILE%\.gemini\config\skills\`):** `clean-code`, `codex-bridge`, `codex-council`, `deepwiki`, **`ergo-1-0`** (inclui `scripts/tools/raio_x.py`), `fastapi-pro`, `powershell-windows`, `python-pro`.
-- **Dynamic Workflows:** Orquestração paralela multi-agente via `/run-workflow` nativo do Antigravity 2.39.
-- **10 Subagentes (`.agent/agents/`):** `archie.md`, `architect.md`, `debugger.md`, `hermes.md`, `paul.md`, `researcher.md`, `reviewer.md`, `security-monitor.md`, `seed.md`, `technical-writer.md`.
-- *(Os 14 workflows legados foram arquivados em `archive/workflows_legacy_2026/`.)*
-
----
-
-## 5. Inventário de Módulos Reais & Suíte de Testes (`24/24 PASS`)
-
-- **Core & Orquestração:** `scripts/core/api_gateway.py`, `scripts/core/multiagent_orchestrator.py`, `scripts/core/worktree_manager.py`, `scripts/core/agentapi_worker.py`, `scripts/core/codex_worker.py`, `scripts/core/services/codex_bridge.py`, `scripts/core/services/codex_council.py`, `scripts/core/services/nc_convo_ingestor.py`, `scripts/core/services/chroma_repository.py`, `scripts/core/memory_sweeper.py`, `scripts/core/mutex_lock.py`, `scripts/mcp_server_neuralclaw.py`.
-- **Mobile Bridge & Rádio:** `pair-mobile.ps1`, `scripts/bridge/antigravity_wifi_bridge.py`, `scripts/bridge/antigravity_port_finder.py`, `scripts/bridge/pair_mobile.py`, `scripts/bridge/emit_radio.py`.
-- **Gates, Selagem & Ferramentas:** `scripts/verification/verify_gate.py`, `scripts/verification/pre_push_gate.py`, `scripts/verification/multiagent_qa_gate.py`, `scripts/verification/unify_gate.py`, `scripts/tools/ghost_seal.py`, `scripts/tools/auditar_diff.py`, `scripts/utils/freeze.py`, `scripts/utils/unseal_pat.py`, `scripts/utils/auto_sync.py`, `scripts/utils/sanitize_encoding.py`, `scripts/fix-encoding.py`.
-- **UI & Documentação:** `public/causal-dashboard.html`, `public/vendor/cytoscape.min.js`, `README.md`, `AGENTS.md`, `DRAGON.md`, `MEMORY.md`, `SPEC.md`, `docs/NEURAL-TREE.md`, `docs/MANUALCLAW.md`.
-- **Testes (`pytest.ini` → `testpaths = tests`, 8 arquivos / 24 testes):**
-  - `tests/test_adversarial_scenarios.py`
-  - `tests/test_codex_bridge.py`
-  - `tests/test_codex_council.py`
-  - `tests/test_codex_worker.py`
-  - `tests/test_ergo_client.py`
-  - `tests/test_multiagent_engine.py`
-  - `tests/test_new_project_simulation.py`
-  - `tests/test_verify_gate.py`
-
----
-
-## 6. Segurança, Higiene & Dívidas Técnicas Abertas
-
-- **Segurança:** Segredos isolados em `D:\neuralclaw\.env` (ignorado no `.gitignore`), Gateway auth via `${OPENCLAW_GATEWAY_TOKEN}` em `config/openclaw.json`, validação pré-push obrigatória via `scripts/verification/pre_push_gate.py`, codificação UTF-8 sem BOM (`archive/` e `.claw/` no `.gitignore`).
-- **Dívidas Técnicas P1 Conhecidas (Transparência Física):**
-  1. `13` scripts `.ps1` legados em `scripts/` ainda contêm `"%USERPROFILE%"` literal (corrigir os wrappers vivos `scripts/core/start-neuralclaw.ps1`, `scripts/core/daemon_wrapper.ps1`, `scripts/core/service-wrapper.ps1` e arquivar os mortos).
-  2. `3` serviços WinSW desativados ainda registrados no Windows SCM (`NeuralClawOculus`, `NeuralClawOllamaB`, `NeuralClawOllamaC` — aguardam `sc delete` em terminal Admin).
-  3. Sprawl de scripts em `scripts/core/` e `scripts/utils/` aguardando inventário AST para arquivamento de 0-callers em `archive/`.
+```text
+.agent/
+  agents/
+    archie.md
+    architect.md
+    debugger.md
+    hermes.md
+    paul.md
+    researcher.md
+    reviewer.md
+    security-monitor.md
+    seed.md
+    technical-writer.md
+.agents/
+  skills/
+    acordar/
+    autonomo/
+    blitzkrieg/
+    codex-both/
+    economico/
+    handoff/
+    pulso/
+    purga/
+    salvar/
+    selar/
+.claw/
+  convo_ingestor_state.json
+.env
+.gitignore
+.obsidian/
+  canvas-cache.json
+.opencode/
+  .gitignore
+  bun.lock
+  checkpoints/
+    HANDOFF-2026-06-18-22-06.md
+    HANDOFF-2026-06-18-23-06.md
+    HANDOFF-2026-06-19-02-06.md
+    HANDOFF-2026-06-19-03-06.md
+    HANDOFF-2026-06-19-04-06.md
+    HANDOFF-2026-06-19-05-06.md
+    HANDOFF-2026-06-19-06-06.md
+    HANDOFF-2026-06-19-07-06.md
+    HANDOFF-2026-06-25-14-06.md
+    HANDOFF-2026-06-25-15-06.md
+    HANDOFF-2026-06-26-15-06.md
+    HANDOFF-2026-07-14-22-07.md
+    HANDOFF-2026-07-14-23-07.md
+    HANDOFF-2026-09-26-00-09.md
+    HANDOFF-2026-11-18-15-11.md
+    HANDOFF-2026-11-18-20-11.md
+    HANDOFF-2026-11-24-16-11.md
+    HANDOFF-2026-11-24-17-11.md
+    HANDOFF-2026-11-24-18-11.md
+    HANDOFF-2026-11-24-21-11.md
+    HANDOFF-2026-11-24-22-11.md
+    HANDOFF-2026-11-25-18-11.md
+    HANDOFF-2026-11-25-21-11.md
+    HANDOFF-2026-11-26-21-11.md
+    HANDOFF-2026-11-28-01-11.md
+    HANDOFF-2026-11-29-15-11.md
+    HANDOFF-2026-11-29-16-11.md
+    HANDOFF-2026-11-29-18-11.md
+    HANDOFF-2026-11-29-23-11.md
+    HANDOFF-2026-12-05-00-12.md
+    HANDOFF-2026-12-11-19-06.md
+    HANDOFF-2026-12-11-21-17.md
+    HANDOFF-2026-12-11-22-02.md
+    HANDOFF-2026-12-11-22-47.md
+    HANDOFF-2026-12-11-23-51.md
+    HANDOFF-2026-12-12-00-58.md
+    HANDOFF-2026-12-12-01-05.md
+  package.json
+.opencodeignore
+.pytest_cache/
+  .gitignore
+  CACHEDIR.TAG
+  README.md
+  v/
+    cache/
+.tmp/
+  acordar_logs/
+    Daemon.err.log
+    Daemon.out.log
+    Dashboard.err.log
+    Dashboard.out.log
+    Gateway.err.log
+    Gateway.out.log
+    LiteLLM.err.log
+    LiteLLM.out.log
+    Ollama.err.log
+    Ollama.out.log
+    OpenCode.err.log
+    OpenCode.out.log
+    supervisor.log
+  codex_threads.json
+  council_state.json
+  handoff.md
+  nc_ep_f6_source_of_truth.md
+AGENTS.md
+archive/
+  tests_legacy_2026/
+    test_dispatcher_integration.py
+    test_multiagent_full_lifecycle.py
+    test_services.py
+  workflows_legacy_2026/
+    acordar.md
+    auditar.md
+    auditar-diff.md
+    corrigir.md
+    desligar.md
+    economico.md
+    executar.md
+    ligar.md
+    planejar.md
+    pulso.md
+    purga.md
+    raio-x.md
+    salvar.md
+    selar.md
+arsenal_skills/
+  skill_485f7529/
+    SKILL.md
+    skill_verification.py
+  skill_491e3b7c/
+    SKILL.md
+    skill_verification.py
+  skill_bbcb151f/
+    SKILL.md
+    skill_verification.py
+  skill_fb4a619c/
+    SKILL.md
+    skill_verification.py
+chroma_db/
+  2345a9d8-2c70-4258-a1f4-ae066f025a2e/
+    data_level0.bin
+    header.bin
+    length.bin
+    link_lists.bin
+  2c2dfb11-9555-4d5c-b0aa-50e0b62c52cb/
+    data_level0.bin
+    header.bin
+    length.bin
+    link_lists.bin
+  chroma.sqlite3
+  de8ffc06-3457-4aed-abdd-b759d813272b/
+    data_level0.bin
+    header.bin
+    length.bin
+    link_lists.bin
+config/
+  __init__.py
+  litellm_config.yaml
+  litellm_config.yaml.bak
+  multipost_profiles.json
+  openclaw.json
+  settings.py
+database/
+  litellm_budget.db
+docs/
+  BLITZMANUAL.md
+  MANUALCLAW.md
+  NEURAL-TREE.md
+  TOOLS.md
+DRAGON.md
+logs/
+  bridge_debug.log
+  healer.log
+  radio_emit.log
+memory/
+MEMORY.md
+  ACTIVE_BRIEFING.md
+  anchor.bin
+  metrics/
+    last_postmortem.json
+  mined_products.json
+  radio/
+    response.md
+obsidian/
+  NEURAL_MAP.canvas
+pair-mobile.ps1
+projects/
+  llm-finops-gateway/
+    .gitignore
+    assets/
+    budget_db.py
+    finops_gateway.db
+    gateway.py
+    README.md
+    requirements.txt
+    telemetry.py
+public/
+  causal-dashboard.html
+  vendor/
+    cytoscape.min.js
+pyproject.toml
+pytest.ini
+README.md
+requirements.txt
+sandboxes/
+  sandbox1/
+scratch/
+scripts/
+  __init__.py
+  bridge/
+    antigravity_port_finder.py
+    antigravity_wifi_bridge.py
+    bridge.log
+    emit_radio.py
+    pair_mobile.py
+  core/
+    __init__.py
+    agentapi_worker.py
+    agents/
+    api_gateway.py
+    apply-evolution.ps1
+    async-bash.py
+    codex_worker.py
+    context_truncator.py
+    daemon_cron.py
+    daemon_wrapper.ps1
+    dispatcher.py
+    dispatch-task.ps1
+    gatekeeper.py
+    healer_telemetry.py
+    install_autostart.ps1
+    launch_antigravity.ps1
+    lazy_ingest.py
+    lib/
+    ligar_malha.ps1
+    litellm_ignitor.py
+    litellm_wrapper.ps1
+    mass_ingest.py
+    memory_sweeper.py
+    migrate_dirty_flag.py
+    multiagent_orchestrator.py
+    mutex_lock.py
+    nc_budget_db.py
+    nc_comm_bus.py
+    nc_dialect.py
+    nc_kgraph.py
+    nc_tunnels.py
+    nexus-sync.ps1
+    oculus_eye.py
+    oculus_wrapper.ps1
+    ouroboros_flush.py
+    ouroboros_preflight.py
+    register-coordinator.ps1
+    repo-map.py
+    routes/
+    seed_agents.py
+    services/
+    service-wrapper.ps1
+    skill_synthesizer.py
+    socket_watcher.ps1
+    start-neuralclaw.ps1
+    state-coordinator.ps1
+    strategy_governor.py
+    stress_test.py
+    suture-edit.py
+    sync_watcher.py
+    workflows/
+    worktree_manager.py
+  crons/
+    lib/
+    predictive_healer.py
+    register_crons.ps1
+    run-free-api-radar.ps1
+    run-morning-digest.ps1
+    run-noturno-audit.ps1
+    run-self-heal.ps1
+    run-weekly-evolution.ps1
+    vector_healer.py
+    vector_integrity.py
+  cycle-agent.ps1
+  dashboard.py
+  fix-encoding.py
+  hooks/
+    post-compact-restore.py
+    pre-compact-save.py
+  mcp_server_neuralclaw.py
+  memory/
+    mfs_clear.py
+    tier3_watchdog.py
+  ping_keys.py
+  review/
+    canvas_health_group.py
+    veto_reviewer.py
+  security/
+    init_vault.py
+    nc_vault.py
+    unseal_master_key.py
+  setup/
+    setup-env.ps1
+    setup-nemoclaw-wsl.sh
+  skills/
+    postmortem_hermes.py
+  templates/
+    skill_verification.py
+  tests/
+    __init__.py
+    load_dual_search.py
+  tools/
+    agnostico_llm.py
+    auditar_diff.py
+    bootstrap_skill_vector.py
+    claw-cli.py
+    claw-fetch.py
+    claw-forge.py
+    diagnostic_routing.py
+    ergo_client.py
+    ghost_seal.py
+    modo_economico.py
+    modo_economico.py.bak
+    postmortem_hermes.py
+    raio_x.py
+    selar_projeto_generator.py
+    sentinel_cleanup.ps1
+  utils/
+    add-oc-alias.ps1
+    agy_autocopy_notify.py
+    anti_loop.py
+    append_session_log.py
+    ast_reader.py
+    auto_sync.py
+    chaos_monkey.py
+    claw_logger.py
+    configure_service_logon.ps1
+    converter.py
+    daemon_logger.py
+    deploy_healer_cron.ps1
+    fix-bom.ps1
+    freeze.py
+    handoff_audit.py
+    healer_log_ingestor.py
+    install_healer_service.ps1
+    io_lean.py
+    log_ingestor.py
+    mutex_lock.py
+    obsidian_hud_sync.py
+    oc.ps1
+    open_obsidian.ps1
+    process_sentinel.py
+    radar-free-api.mjs
+    radar-free-api.ps1
+    sanitize_encoding.py
+    sanitizer.py
+    semantic_diff.py
+    setup_obsidian_mcp.ps1
+    sync-opencode-config.ps1
+    telemetry_dashboard.py
+    tier_c_alias.ps1
+    unseal_gemini.py
+    unseal_openrouter.py
+    unseal_pat.py
+    vector_integrity.py
+    vector_optimizer.py
+    vector_query.py
+  vector_indexer.py
+  verification/
+    blitz_preflight.py
+    multiagent_qa_gate.py
+    obsidian_filter_validator.py
+    pre_push_gate.py
+    unify_gate.py
+    verify_gate.py
+security/
+  .vault
+  certs/
+    antigravity_bridge_cert.pem
+    antigravity_bridge_key.pem
+  nemoclaw/
+    pathguard.json
+    RUNBOOK.md
+  vault/
+    .env
+    .gitignore
+    rotate.ps1
+    RUNBOOK.md
+SPEC.md
+tests/
+  test_adversarial_scenarios.py
+  test_blitz_preflight.py
+  test_codex_bridge.py
+  test_codex_council.py
+  test_codex_worker.py
+  test_ergo_client.py
+  test_multiagent_engine.py
+  test_new_project_simulation.py
+  test_verify_gate.py
+  unit/
+    core/
+uv.lock
+winsw/
+  install_dashboard_service.ps1
+  install_opencode_service.ps1
+  NeuralClawDaemon.xml
+  NeuralClawDashboard.xml
+  NeuralClawGateway.xml
+  NeuralClawHealer.xml
+  NeuralClawLiteLLM.xml
+  NeuralClawOllamaA.xml
+  NeuralClawOpenCode.xml
+  NeuralClawVoice.xml
+workspaces/
+  orchestrator/
+    .openclaw/
+    AGENTS.md
+    BOOTSTRAP.md
+    HEARTBEAT.md
+    IDENTITY.md
+    SOUL.md
+    TOOLS.md
+    USER.md
+  sim-ecommerce-checkout/
+```

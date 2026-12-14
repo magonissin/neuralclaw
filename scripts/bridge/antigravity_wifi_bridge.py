@@ -165,23 +165,21 @@ async def target_monitor_task(app: web.Application):
     while True:
         try:
             port = await loop.run_in_executor(None, get_antigravity_ui_port)
+            previous = app['target']
+            if previous and previous[0] != port:
+                app['target'] = None
             if port:
-                app['target_port'] = port
-                app['is_ready'] = True
-
-                # Atualiza rota ativa e token de forma resiliente
-                active_path, ws_url = await extract_active_path_fast()
-                if active_path:
-                    app['cached_path'] = active_path
-
-                if ws_url:
-                    token = await extract_csrf_token_via_ws(ws_url)
-                    if token:
-                        app['cached_token'] = token
+                path, ws_url = await extract_active_path_fast()
+                identity = (port, path, ws_url)
+                if previous and previous[:3] != identity:
+                    app['target'] = None
+                token = await extract_csrf_token_via_ws(ws_url) if path and ws_url else None
+                app['target'] = (*identity, token) if token else None
             else:
-                app['is_ready'] = False
+                app['target'] = None
         except Exception as e:
-            pass
+            app['target'] = None
+            print(f"[WARN] Falha ao atualizar a sessao ativa: {e}", flush=True)
         await asyncio.sleep(2.0)
 
 async def shared_session_ctx(app: web.Application):
@@ -222,12 +220,18 @@ def rewrite_headers_for_upstream(request: web.Request, target_port: int, csrf_to
 
     return headers
 
+def rewrite_response_headers(request: web.Request, resp_headers: dict) -> dict:
+    """Ajusta headers CORS da resposta para a origem do cliente (ex: celular na LAN)."""
+    origin = request.headers.get("Origin")
+    if origin:
+        resp_headers["Access-Control-Allow-Origin"] = origin
+        resp_headers["Access-Control-Allow-Credentials"] = "true"
+        resp_headers["Vary"] = "Origin"
+    return resp_headers
+
 async def handler(request: web.Request):
     app = request.app
-    is_ready = app.get('is_ready', False)
-    target_port = app.get('target_port')
-    active_path = app.get('cached_path')
-    csrf_token = app.get('cached_token', '')
+    target = app['target']
     rel = request.rel_url
 
     # Rota Manifest PWA
@@ -235,20 +239,14 @@ async def handler(request: web.Request):
         return web.json_response(MANIFEST_JSON)
 
     # 1. Se Antigravity não estiver pronto no PC, serve tela de Standby
-    if not is_ready or not target_port:
+    if target is None:
         if request.headers.get("Upgrade", "").lower() == "websocket":
             return web.Response(status=503, text="Antigravity Inicializando...")
         return web.Response(text=STANDBY_HTML, content_type="text/html", status=200)
 
-    # 2. Redireciona raiz "/" ou vazia para a conversa ativa detectada
+    target_port, active_path, _, csrf_token = target
     if str(rel) in ("/", ""):
-        # Se ainda não temos active_path em cache, tenta buscar rapidamente
-        if not active_path:
-            active_path, _ = await extract_active_path_fast()
-            if active_path:
-                app['cached_path'] = active_path
-        if active_path and active_path != "/":
-            return web.HTTPFound(active_path)
+        return web.HTTPFound(active_path)
 
     # 3. Tratamento de WebSockets com buffer ilimitado e headers autenticados
     if request.headers.get("Upgrade", "").lower() == "websocket":
@@ -362,16 +360,15 @@ async def handler(request: web.Request):
             if csrf_token:
                 resp_headers["Set-Cookie"] = f"csrfToken={csrf_token}; Path=/; SameSite=Lax"
 
+            resp_headers = rewrite_response_headers(request, resp_headers)
+            print(f"[HTTP] {request.remote} {request.method} {rel} -> {resp.status}", flush=True)
             return web.Response(status=resp.status, body=body, headers=resp_headers)
     except Exception as e:
         return web.Response(status=502, text=f"Erro de comunicação com Antigravity: {e}")
 
 async def start_server():
     app = web.Application()
-    app['is_ready'] = False
-    app['target_port'] = None
-    app['cached_path'] = None
-    app['cached_token'] = None
+    app['target'] = None
 
     app.cleanup_ctx.append(shared_session_ctx)
     app.router.add_route('*', '/{path:.*}', handler)

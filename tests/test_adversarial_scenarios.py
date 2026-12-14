@@ -4,9 +4,7 @@ Tests negative paths, conflict aborts, stale worktree auto-recovery,
 and QA Gate barrier enforcement against dirty code.
 """
 
-import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,8 +21,16 @@ from scripts.core.agentapi_worker import AgentAPIWorker
 class TestAdversarialScenarios(unittest.TestCase):
 
     def setUp(self):
-        self.repo_root = REPO_ROOT
-        self.wm = WorktreeManager(repo_root=str(self.repo_root))
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        self.repo_root = root / "repo"
+        subprocess.run(["git", "init", "-b", "main", str(self.repo_root)], check=True)
+        git = ["git", "-C", str(self.repo_root)]
+        subprocess.run([*git, "config", "user.name", "Test"], check=True)
+        subprocess.run([*git, "config", "user.email", "test@example.invalid"], check=True)
+        subprocess.run([*git, "commit", "--allow-empty", "-m", "initial"], check=True)
+        self.wm = WorktreeManager(str(self.repo_root), str(root / "worktrees"))
         self.gate = MultiAgentQAGate()
 
     def test_01_conflict_abort_in_staging_clean_rollback(self):

@@ -108,12 +108,12 @@ def query_nvidia_nim_direct(prompt: str) -> dict:
             },
             {"role": "user", "content": prompt}
         ],
-        "max_tokens": 4096,
+        "max_tokens": 2048,
         "temperature": 0.2
     }
     req = urllib.request.Request(url, headers=headers, data=json.dumps(payload).encode())
     try:
-        res = urllib.request.urlopen(req, timeout=60)
+        res = urllib.request.urlopen(req, timeout=180)
         data = json.loads(res.read().decode())
         msg = data["choices"][0]["message"]
         text = msg.get("content") or msg.get("reasoning_content") or "[Sem resposta]"
@@ -141,7 +141,7 @@ def query_opencode_litellm(prompt: str) -> dict:
             },
             {"role": "user", "content": prompt}
         ],
-        "max_tokens": 4096,
+        "max_tokens": 2048,
         "temperature": 0.2
     }
     litellm_key = os.getenv("LITELLM_API_KEY", "sk-litellm-openclaw")
@@ -151,7 +151,7 @@ def query_opencode_litellm(prompt: str) -> dict:
         data=json.dumps(payload).encode()
     )
     try:
-        res = urllib.request.urlopen(req, timeout=60)
+        res = urllib.request.urlopen(req, timeout=180)
         data = json.loads(res.read().decode())
         msg = data["choices"][0]["message"]
         text = msg.get("content") or msg.get("reasoning_content") or "[Sem resposta]"
