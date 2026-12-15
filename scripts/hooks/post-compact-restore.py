@@ -1,7 +1,15 @@
 import sys, json, os
 
+LOCAL_ROOT = os.path.realpath("D:\\neuralclaw")
+
+def _is_local_project(data: dict) -> bool:
+    cwd = os.path.realpath(data.get("cwd") or os.getcwd())
+    return os.path.normcase(cwd) == os.path.normcase(LOCAL_ROOT) or os.path.normcase(cwd).startswith(os.path.normcase(LOCAL_ROOT + os.sep))
+
 try:
     data = json.loads(sys.stdin.read())
+    if not _is_local_project(data):
+        sys.exit(0)
     journal_path = "D:\\neuralclaw\\memory\\journal.md"
 
     if os.path.exists(journal_path):

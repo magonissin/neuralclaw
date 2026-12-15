@@ -15,3 +15,9 @@
 ## Verification Commands
 - Syntax check: `python -c "import ast; ast.parse(open(r'<target.py>', encoding='utf-8').read())"`
 - Test suite: `python -m pytest tests/ -v`
+
+## Factory LOCAL Topology & Radio Gate
+- **Sockets:** `:4000` (LiteLLM/NIM Router) | `:4096` (OpenCode Engine) | `:4097` (NeuralClaw Daemon) | `:8787` (Dashboard) | `:11434` (Ollama Local) | `:6379` (Redis Cache) | `:9333` (Watchdog/Radio)
+- **Engines:** Gemini CLI (2M Oracle) | OpenCode (Terminal Surgeon via `:4000`) | Local Qwen (Offline Fallback)
+- **Full topology reference:** `D:\neuralclaw\MEMORY.md`
+- **Radio Gate:** On formal workflow closures (`/SELAR`, `/SALVAR`, `/PURGA`), emit `python D:\neuralclaw\scripts\bridge\emit_radio.py "Resumo executivo"`.
