@@ -64,6 +64,7 @@ def generate_handoff(dry_run=False):
         "Dashboard": 8787,
         "Radio": 9333,
         "AG Mobile": 9340,
+        "MetalDoc": 9345,
         "Redis": 6379,
         "Ollama": 11434,
     }

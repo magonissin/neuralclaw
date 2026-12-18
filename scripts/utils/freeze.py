@@ -28,7 +28,7 @@ def freeze_state():
         "timestamp": time.time(),
         "sockets": {
             "mesh": "SOVEREIGN",
-            "active_ports": [18789, 4000, 4096, 4097, 8787, 9333, 9340, 6379, 11434],
+            "active_ports": [18789, 4000, 4096, 4097, 8787, 9333, 9340, 9345, 6379, 11434],
         },
         "session_summary": "NeuralClaw SOTA 2027 - Native Agent Skills Snapshot.",
     }
