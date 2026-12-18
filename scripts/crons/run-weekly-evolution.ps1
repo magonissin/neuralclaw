@@ -101,7 +101,10 @@ RESTRICOES OBRIGATORIAS:
 
 $analysisResult = ""
 $gwUrl = "http://localhost:18789/v1/chat/completions"
-$gwToken = "clawx-b6cc9e73cbc2205ac5d79dcfe5bbb4e3"
+$gwToken = $env:OPENCLAW_GATEWAY_TOKEN
+if ([string]::IsNullOrWhiteSpace($gwToken)) {
+    throw "OPENCLAW_GATEWAY_TOKEN ausente."
+}
 
 $gwBody = @{
     model    = "architect"

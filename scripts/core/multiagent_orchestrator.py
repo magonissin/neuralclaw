@@ -25,7 +25,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts.core.agentapi_worker import AgentAPIWorker
 from scripts.core.worktree_manager import WorktreeManager
 from scripts.verification.multiagent_qa_gate import MultiAgentQAGate
-from scripts.tools.test_antigravity_bridge import run_bridge_smoke_test
 
 
 class TaskDefinition:
@@ -128,19 +127,16 @@ class MultiAgentOrchestrator:
         verify_cmd: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """
-        Runs an autonomous parallel mission with pre-flight smoke test,
+        Runs an autonomous parallel mission with AgentAPI binary check,
         isolated execution, QA Gate enforcement, and Staging Worktree unification.
         """
-        print("=== [ORCHESTRATOR] 1. Pre-Flight Bridge Smoke Test ===")
-        pre_flight = run_bridge_smoke_test()
-        if pre_flight["status"] != "PASS":
+        print("=== [ORCHESTRATOR] 1. AgentAPI binary check ===")
+        if not await asyncio.to_thread(Path(self.worker.bin_path).is_file):
             return {
                 "success": False,
                 "stage": "PRE_FLIGHT",
-                "error": "Antigravity Bridge smoke test failed. Mission aborted.",
-                "diagnostics": pre_flight,
+                "error": "AgentAPI language server binary not found.",
             }
-        print(f"[+] Bridge pre-flight verified in {pre_flight['latency_sec']}s. Models and CLI ready.")
 
         print(f"\n=== [ORCHESTRATOR] 2. Dispatching {len(tasks)} Parallel Task(s) (Max Concurrency: {self.max_concurrency}) ===")
         coros = [

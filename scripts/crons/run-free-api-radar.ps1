@@ -76,7 +76,10 @@ foreach ($p in $providers) {
 
 $report = "[RADAR] Free API Radar - $(Get-Date -Format 'yyyy-MM-dd')`n`n" + ($results -join "`n")
 $gwUrl = "http://localhost:18789/v1/chat/completions"
-$gwToken = "clawx-b6cc9e73cbc2205ac5d79dcfe5bbb4e3"
+$gwToken = $env:OPENCLAW_GATEWAY_TOKEN
+if ([string]::IsNullOrWhiteSpace($gwToken)) {
+    throw "OPENCLAW_GATEWAY_TOKEN ausente."
+}
 $gwBody = @{
     model = "auditor"
     messages = @( @{ role = "user"; content = $report } )

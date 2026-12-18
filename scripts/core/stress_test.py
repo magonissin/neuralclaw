@@ -1,6 +1,7 @@
 import asyncio
 import httpx
 import time
+from nc_budget_db import budget_key
 from nc_comm_bus import swarm_bus
 
 async def test_swarm_latency():
@@ -11,7 +12,8 @@ async def test_swarm_latency():
 async def test_gateway_budget():
     print("[STRESS] Testando Gateway Zero-Trust (Agente BUILD)...")
     url = "http://127.0.0.1:4097/v1/chat/completions"
-    headers = {"Authorization": "Bearer sk-sovereign-build"}
+    key = budget_key("BUILD")
+    headers = {"Authorization": f"Bearer {key}"}
     payload = {
         "model": "speed-king",
         "messages": [{"role": "user", "content": "ping"}]

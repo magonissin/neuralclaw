@@ -1830,7 +1830,7 @@ async def generate_ugc_prompts_with_llm(n_scenes: int, product_name: str, produc
         {"role": "user", "content": user_content}
     ]
 
-    ports = [4050, 4000]
+    ports = [4000]
     models = ["speed-king", "openai/speed-king", "gpt-4o-mini", "claude-3-5-sonnet-20241022"]
     response_text = ""
     success = False
@@ -5425,5 +5425,5 @@ def shutdown_event():
 if __name__ == "__main__":
     import uvicorn
     # Inicia o servidor local na porta 8787
-    uvicorn.run(app, host="0.0.0.0", port=8787)
+    uvicorn.run(app, host="127.0.0.1", port=8787)
 

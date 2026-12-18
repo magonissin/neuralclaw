@@ -1,5 +1,8 @@
 import sys
 import asyncio
+import logging
+
+from ..nc_budget_db import budget_key
 
 
 class MemoryRepository:
@@ -75,9 +78,13 @@ class MemoryRepository:
                 payload = {
                     "messages": [{"role": "user", "content": f"/invoke @hermes file:{file_path} Analisar failure_count crítico de vacinas."}]
                 }
-                headers = {"Authorization": "Bearer sk-sovereign-alpha"}
-                httpx.post("http://127.0.0.1:4097/api/task/hermes-interceptor", json=payload, headers=headers, timeout=2.0)
-            except Exception:
-                pass
+                key = budget_key("ALPHA-ORCHESTRATOR")
+                response = httpx.post(
+                    "http://127.0.0.1:4097/api/task/hermes-interceptor",
+                    json=payload, headers={"Authorization": f"Bearer {key}"}, timeout=2.0,
+                )
+                response.raise_for_status()
+            except (httpx.HTTPError, RuntimeError) as exc:
+                logging.getLogger(__name__).error("Falha ao acionar Hermes: %s", type(exc).__name__)
         threading.Thread(target=_fire, daemon=True).start()
 

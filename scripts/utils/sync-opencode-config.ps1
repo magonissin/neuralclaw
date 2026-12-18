@@ -1,3 +1,5 @@
+throw "Sincronizacao desativada para proteger a configuracao global do OpenCode."
+
 $canonical = "d:\neuralclaw\config\opencode.canonical.json"
 $target = "$env:USERPROFILE\.config\opencode\opencode.json"
 $auth = "$env:USERPROFILE\.local\share\opencode\auth.json"

@@ -11,8 +11,8 @@ from aiohttp import web
 
 LISTEN_HOST = "127.0.0.1"
 LISTEN_PORT = 9345
-BASE_DIR = r"D:\neuralclaw"
-PYTHONW = r"C:\Users\vinic\AppData\Local\Programs\Python\Python313\pythonw.exe"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PYTHONW = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
 
 SERVICES = [
     {"port": 4000, "name": "LiteLLM / NIM Router", "cmd": None},

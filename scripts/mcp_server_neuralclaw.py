@@ -108,9 +108,8 @@ async def summon_core_daemon(agent_id: str, query: str, context_file: str, ctx: 
         ]
     }
 
-    headers = {
-        "Authorization": "Bearer sk-sovereign-alpha"
-    }
+    key = budget_key("ALPHA-ORCHESTRATOR")
+    headers = {"Authorization": f"Bearer {key}"}
 
     async with httpx.AsyncClient(timeout=TIMEOUT_ID) as client:
         # Handshake: Registro da Task
@@ -177,6 +176,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 SCRIPTS_DIR = os.path.join(BASE_DIR, "scripts")
 if SCRIPTS_DIR not in sys.path: sys.path.insert(0, SCRIPTS_DIR)
+from core.nc_budget_db import budget_key
 from core.services.dependency_mapper import get_file_blast_radius
 
 # ═══════════════════════════════════════════════════════════

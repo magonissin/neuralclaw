@@ -834,4 +834,4 @@ async def get_active_briefing():
 
 if __name__ == "__main__":
     sys.stdout.write(f"[BOOT] NeuralClaw FastAPI Daemon | Porta: 4097 | Engine SSE: LIGADA\n")
-    uvicorn.run(app, host="0.0.0.0", port=4097)
+    uvicorn.run(app, host="127.0.0.1", port=4097)

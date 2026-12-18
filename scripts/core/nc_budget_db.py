@@ -1,10 +1,37 @@
-import aiosqlite
+import asyncio
 import os
+from pathlib import Path
 
-DB_PATH = r"D:\neuralclaw\database\litellm_budget.db"
+import aiosqlite
+from dotenv import dotenv_values
+
+ROOT = Path(__file__).resolve().parents[2]
+DB_PATH = ROOT / "database" / "litellm_budget.db"
+DEFAULT_BUDGETS = {
+    "ALPHA-ORCHESTRATOR": 50.0,
+    "BUILD": 20.0,
+    "REVIEWER": 10.0,
+    "ORACLE-RAG": 15.0,
+    "LOW-BUDGET-TEST": 0.01,
+}
+_LOCAL_KEYS = {
+    name: value for name, value in dotenv_values(ROOT / ".env", interpolate=False).items()
+    if name.startswith("NC_BUDGET_")
+}
+
+
+def budget_key(alias: str, *, required: bool = True) -> str | None:
+    name = "NC_BUDGET_" + alias.replace("-", "_") + "_KEY"
+    value = os.getenv(name, _LOCAL_KEYS.get(name))
+    if value and value.strip():
+        return value.strip()
+    if required:
+        raise RuntimeError(f"Variável obrigatória ausente: {name}")
+    return None
+
 
 async def init_db():
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    await asyncio.to_thread(DB_PATH.parent.mkdir, parents=True, exist_ok=True)
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute('''
             CREATE TABLE IF NOT EXISTS budgets (
@@ -14,19 +41,14 @@ async def init_db():
                 current_spend REAL DEFAULT 0.0
             )
         ''')
-        # Seed default agents
-        default_agents = [
-            ("ALPHA-ORCHESTRATOR", "sk-sovereign-alpha", 50.0),
-            ("BUILD", "sk-sovereign-build", 20.0),
-            ("REVIEWER", "sk-sovereign-reviewer", 10.0),
-            ("ORACLE-RAG", "sk-sovereign-oracle", 15.0),
-            ("LOW-BUDGET-TEST", "sk-low-budget-test", 0.01)
-        ]
-        for alias, key, budget in default_agents:
-            await db.execute('''
-                INSERT OR IGNORE INTO budgets (key_alias, virtual_key, max_budget)
-                VALUES (?, ?, ?)
-            ''', (alias, key, budget))
+        for alias, limit in DEFAULT_BUDGETS.items():
+            key = budget_key(alias, required=False)
+            if key:
+                await db.execute(
+                    "INSERT INTO budgets (key_alias, virtual_key, max_budget) "
+                    "VALUES (?, ?, ?) ON CONFLICT(key_alias) DO NOTHING",
+                    (alias, key, limit),
+                )
         await db.commit()
 
 async def register_key(key_alias: str, virtual_key: str, max_budget: float):
