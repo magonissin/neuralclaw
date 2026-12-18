@@ -192,3 +192,66 @@ def test_git_diff(tmp_path, monkeypatch):
         path.write_text("visible token=fake\n" if path.name == "ok.txt" else "hidden-value\n")
     result = h.git_report(True)
     assert "visible token=[REDACTED]" in result and "hidden-value" not in result
+
+
+def test_short_request_releases_space():
+    turn = h.Turn("test", "1", request="x", reply="r" * 450)
+    turn.tools.append("t" * 360)
+    assert turn.render(1000) == turn.render()
+    assert h.allocate([500] * 3, 400, (1, 1, 2)) == [100, 100, 200]
+
+
+def test_workspace_boundary_and_preference(sources, monkeypatch):
+    monkeypatch.setattr(h, "ROOT", h.Path("D:/neuralclaw"))
+    assert h.local("d:/NEURALCLAW")
+    assert h.local(r"D:\neuralclaw\scripts\..\tests")
+    assert not h.local("D:/neuralclaw/../neuralclaw-g01")
+    assert not h.local("E:/neuralclaw")
+    codex(sources["codex1"] / "a", cwd="D:/neuralclaw-g01")
+    codex(sources["codex1"] / "b", cwd="D:/neuralclaw/scripts")
+    assert "[EXTERNO:" not in h.read("codex1", 0).render(2000)
+    assert "[EXTERNO: neuralclaw-g01]" in h.read("codex1", 1).render(2000)
+
+
+def test_trivial_threshold_and_visibility():
+    turn = h.Turn("test", "1", request="é" * 127, reply="x")
+    body = turn.render(1000)
+    assert "[TRIVIAL]" in body and "Resposta: x" in body
+    turn.reply = "xx"
+    assert "[TRIVIAL]" not in turn.render(1000)
+    turn.reply = ""
+    turn.tools.append("read")
+    assert "[TRIVIAL]" not in turn.render(1000)
+
+
+@pytest.mark.parametrize("flags,limit,reserve", [
+    ([], 16384, 3072),
+    (["--diff"], 16384, 6144),
+    (["--full"], 65536, 3072),
+    (["--full", "--diff"], 65536, 6144),
+])
+def test_local_refill_and_utf8(sources, monkeypatch, flags, limit, reserve):
+    turns = {
+        "antigravity": h.Turn("ag", "1", reply="ok"),
+        "codex1": h.Turn("c1", "2", "Z:/external", reply="a" * 65000),
+        "codex2": h.Turn("c2", "3", str(h.ROOT / "sub"), reply="🚀" * 16000 + "fim"),
+        "opencode": h.Turn("oc", "4", str(h.ROOT), request="x"),
+    }
+    monkeypatch.setattr(h, "read", lambda name, previous: turns[name])
+    dest = h.ROOT / "out.md"
+    assert h.main([*flags, "--output", str(dest)]) == 0
+    raw = dest.read_bytes()
+    assert len(raw) <= limit
+    report = raw.decode("utf8")
+    assert "\ufffd" not in report and "🚀fim" in report
+    assert report.count("[TRIVIAL]") == 2 and "[EXTERNO: external]" in report
+    bodies = [report.split(f"## {name}\n")[1].split("\n\n## ")[0] for name in turns]
+    sizes = [len(body.encode()) for body in bodies]
+    pool = limit - reserve
+    assert pool - 3 <= sum(sizes) <= pool
+    assert sizes[1] == pool // 4 < sizes[2]
+    assert h.CUT in bodies[1] and h.CUT in bodies[2]
+
+
+def test_refill_after_local_saturation():
+    assert h.allocate([5, 40, 90, 90], 100, preferred=[1]) == [5, 40, 28, 27]
