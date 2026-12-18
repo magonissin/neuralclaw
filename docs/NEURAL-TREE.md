@@ -1,6 +1,7 @@
 # NEURAL-TREE — Mapa Físico do Repositório
 
-Atualizado em: 2026-12-18 13:27
+Atualizado em: 2026-12-18 14:54
+Arquivos listados: 246
 
 ```text
 .agent/
@@ -233,6 +234,7 @@ scripts/
     healer_log_ingestor.py
     install_healer_service.ps1
     io_lean.py
+    live_handoff.py
     log_ingestor.py
     mutex_lock.py
     obsidian_hud_sync.py
@@ -278,6 +280,7 @@ tests/
   test_codex_council.py
   test_codex_worker.py
   test_ergo_client.py
+  test_live_handoff.py
   test_multiagent_engine.py
   test_new_project_simulation.py
   test_verify_gate.py

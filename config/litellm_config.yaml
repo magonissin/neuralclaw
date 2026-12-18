@@ -81,6 +81,18 @@ model_list:
     model_info:
       order: 1
 
+  - model_name: code-lite
+    litellm_params:
+      model: gemini/gemini-2.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY_1
+      timeout: 20
+
+  - model_name: code-free
+    litellm_params:
+      model: openrouter/openrouter/free
+      api_key: os.environ/OPENROUTER_API_KEY_A
+      timeout: 25
+
 general_settings:
   allow_unauthenticated_health_check: true
   background_health_checks: false
@@ -108,3 +120,20 @@ router_settings:
     ContentPolicyViolationErrorRetries: 1
     AuthenticationErrorRetries: 2
   cooldown_time: 10
+  fallbacks:
+    - code-lite: [code-free]
+  model_group_retry_policy:
+    code-lite:
+      TimeoutErrorRetries: 0
+      RateLimitErrorRetries: 0
+      InternalServerErrorRetries: 0
+      AuthenticationErrorRetries: 0
+      BadRequestErrorRetries: 0
+      ContentPolicyViolationErrorRetries: 0
+    code-free:
+      TimeoutErrorRetries: 0
+      RateLimitErrorRetries: 0
+      InternalServerErrorRetries: 0
+      AuthenticationErrorRetries: 0
+      BadRequestErrorRetries: 0
+      ContentPolicyViolationErrorRetries: 0

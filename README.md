@@ -51,7 +51,7 @@ Boot local: `NeuralClawBoot` → `scripts/core/ligar_malha.ps1`. Os serviços Wi
 | `/economico` | Pesquisa dupla a custo `$0.00` (LiteLLM/NIM + Gemini) |
 | `/autonomo` / `/blitzkrieg` | Execução autônoma e trabalho paralelo em worktrees |
 | `/codex-bridge` (global) | Delegação ao Codex por perfil |
-| `/handoff` | Troca rápida de contexto via `.tmp/handoff.md` |
+| `/handoff` | Troca rápida de contexto via `.tmp/LIVE_HANDOFF.md` |
 | `/purga` | Limpeza segura de caches (`__pycache__`, `*.pyc`, `.tmp/`) |
 | `/selar` / `/salvar` | Snapshot de sessão, portões pré-push e `git push` |
 
