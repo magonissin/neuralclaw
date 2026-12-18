@@ -25,6 +25,8 @@ Crie `.env` na raiz (ignorado pelo Git) com suas chaves (`NVIDIA_API_KEY_*`, `GE
 
 ## Portas & Serviços
 
+Boot local: `NeuralClawBoot` → `scripts/core/ligar_malha.ps1`. Os serviços WinSW legados estão parados.
+
 | Porta | Serviço | Função |
 | :--- | :--- | :--- |
 | `:4000` | LiteLLM Hub | Roteador OpenAI-compatible com fallback |
@@ -32,8 +34,11 @@ Crie `.env` na raiz (ignorado pelo Git) com suas chaves (`NVIDIA_API_KEY_*`, `GE
 | `:4097` | NeuralClaw Daemon | Gateway FastAPI e barramento |
 | `:6379` | Redis | Buffer de estado em memória |
 | `:8787` | Dashboard | Telemetria local |
-| `:9333` | Watchdog / CDP | Depuração remota |
+| `:9333` | Antigravity CDP | Depuração remota |
+| `:9340` | Wi-Fi Bridge | Acesso móvel |
+| `:9345` | Metal Doctor | Monitoramento e recuperação |
 | `:11434` | Ollama | Embeddings / fallback offline |
+| `:18789` | OpenClaw Gateway | Heartbeat desativado |
 
 ---
 
@@ -44,7 +49,8 @@ Crie `.env` na raiz (ignorado pelo Git) com suas chaves (`NVIDIA_API_KEY_*`, `GE
 | `/acordar` | Carrega `memory/ACTIVE_BRIEFING.md` e testa os sockets locais + Codex |
 | `/pulso` | Health check read-only dos serviços |
 | `/economico` | Pesquisa dupla a custo `$0.00` (LiteLLM/NIM + Gemini) |
-| `/codex-bridge` / `/codex-both` | Delegação e orquestração dual do Codex (Conta 1 + Conta 2) |
+| `/autonomo` / `/blitzkrieg` | Execução autônoma e trabalho paralelo em worktrees |
+| `/codex-bridge` (global) | Delegação ao Codex por perfil |
 | `/handoff` | Troca rápida de contexto via `.tmp/handoff.md` |
 | `/purga` | Limpeza segura de caches (`__pycache__`, `*.pyc`, `.tmp/`) |
 | `/selar` / `/salvar` | Snapshot de sessão, portões pré-push e `git push` |
@@ -53,7 +59,7 @@ Crie `.env` na raiz (ignorado pelo Git) com suas chaves (`NVIDIA_API_KEY_*`, `GE
 
 ## Estrutura do Repositório
 
-Mapa físico completo em [docs/NEURAL-TREE.md](docs/NEURAL-TREE.md).
+Mapa dos arquivos locais não ignorados, sem backups, em [docs/NEURAL-TREE.md](docs/NEURAL-TREE.md).
 
 - `.agents/skills/`: skills compartilhadas entre Antigravity, Codex CLI e Gemini CLI
 - `config/`: configurações do LiteLLM (`litellm_config.yaml`)
@@ -69,4 +75,4 @@ Mapa físico completo em [docs/NEURAL-TREE.md](docs/NEURAL-TREE.md).
 Antes de editar código, leia:
 1. [AGENTS.md](AGENTS.md) — constituição, PowerShell 5.1, UTF-8 sem BOM, `StaticSyntaxGate` (`ast.parse`).
 2. [MEMORY.md](MEMORY.md) — topologia física e portas.
-3. [memory/ACTIVE_BRIEFING.md](memory/ACTIVE_BRIEFING.md) — contexto da última sessão.
+3. `memory/ACTIVE_BRIEFING.md` — contexto local, quando disponível.

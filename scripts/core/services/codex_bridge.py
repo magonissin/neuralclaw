@@ -1,7 +1,7 @@
 """NeuralClaw Antigravity <-> Codex Bridge (1-turn delegation + native OAuth)."""
 from __future__ import annotations
 
-import argparse, asyncio, json, os, subprocess, sys
+import argparse, asyncio, hashlib, json, os, subprocess, sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -15,8 +15,24 @@ from scripts.core.codex_worker import build_config, format_context_prompt, healt
 DEFAULT_THREADS_FILE = Path(BASE_DIR) / ".tmp" / "codex_threads.json"
 
 
+def _effective_codex_home() -> str:
+    raw = os.environ.get("CODEX_HOME", "").strip()
+    if not raw:
+        return ""
+    return os.path.normcase(str(Path(raw).expanduser().resolve()))
+
+
+def _scoped_threads_file(threads_file: Optional[Path] = None) -> Path:
+    base = threads_file or DEFAULT_THREADS_FILE
+    home = _effective_codex_home()
+    if not home:
+        return base
+    tag = hashlib.sha256(home.encode("utf-8")).hexdigest()[:12]
+    return base.with_name(f"{base.stem}.{tag}{base.suffix}")
+
+
 def _load_map(threads_file: Optional[Path] = None) -> Dict[str, str]:
-    path = threads_file or DEFAULT_THREADS_FILE
+    path = _scoped_threads_file(threads_file)
     if not path.is_file():
         return {}
     try:
@@ -34,7 +50,7 @@ def bind_thread(conversation_id: str, thread_id: str, threads_file: Optional[Pat
     if conversation_id and thread_id:
         mapping = _load_map(threads_file)
         mapping[conversation_id] = thread_id
-        write_json_atomic(threads_file or DEFAULT_THREADS_FILE, mapping)
+        write_json_atomic(_scoped_threads_file(threads_file), mapping)
 
 
 def clear_bound_thread(conversation_id: str, threads_file: Optional[Path] = None) -> bool:
@@ -42,7 +58,7 @@ def clear_bound_thread(conversation_id: str, threads_file: Optional[Path] = None
     if not conversation_id or conversation_id not in mapping:
         return False
     del mapping[conversation_id]
-    write_json_atomic(threads_file or DEFAULT_THREADS_FILE, mapping)
+    write_json_atomic(_scoped_threads_file(threads_file), mapping)
     return True
 
 
@@ -92,19 +108,16 @@ async def dispatch_order(
             thread, resumed, fallback = await open_thread(codex, cwd=resolved, sandbox=sandbox, model=sel_model, ephemeral=(not bool(conversation_id)), resume_thread_id=existing_tid)
             if not resumed and conversation_id and max_turns > 0:
                 context = await asyncio.get_running_loop().run_in_executor(None, lambda: extract_conversation_context(conversation_id, brain_dir=brain_dir, max_turns=max_turns))
-            res = await run_turn(thread, format_context_prompt(order, context), cwd=resolved, sandbox=sandbox, model=sel_model, effort=sel_effort, timeout_sec=timeout_sec)
-            if resumed and not res["success"] and not res["auth_expired"]:
-                fallback = res.get("error") or "resumed turn failed"
-                if conversation_id and max_turns > 0 and not context:
-                    context = await asyncio.get_running_loop().run_in_executor(None, lambda: extract_conversation_context(conversation_id, brain_dir=brain_dir, max_turns=max_turns))
-                thread, resumed, _ = await open_thread(codex, cwd=resolved, sandbox=sandbox, model=sel_model, ephemeral=False)
-                res = await run_turn(thread, format_context_prompt(order, context), cwd=resolved, sandbox=sandbox, model=sel_model, effort=sel_effort, timeout_sec=timeout_sec)
+            res = await run_turn(thread, format_context_prompt(order, context), cwd=resolved, sandbox=sandbox, model=sel_model, effort=sel_effort, timeout_sec=timeout_sec, max_attempts=1)
     except Exception as exc:
         err = str(exc)
-        return {"success": False, "thread_id": existing_tid, "auth_expired": is_auth_error(err), "error": err, "context_injected": bool(context), "resumed": False, "model_profile": {"model": sel_model or "default", "effort": sel_effort, "reason": route_reason}}
+        return {"success": False, "thread_id": existing_tid, "auth_expired": is_auth_error(err), "error": err, "attempts": 0, "context_injected": bool(context), "resumed": False, "model_profile": {"model": sel_model or "default", "effort": sel_effort, "reason": route_reason}}
 
     if res.get("success") and conversation_id and res.get("thread_id"):
-        bind_thread(conversation_id, res["thread_id"], threads_file)
+        try:
+            bind_thread(conversation_id, res["thread_id"], threads_file)
+        except Exception as exc:
+            res["persistence_warning"] = str(exc)
     res["context_injected"], res["resumed"] = bool(context), resumed
     res["model_profile"] = {"model": sel_model or "default", "effort": sel_effort, "reason": route_reason}
     if fallback is not None:

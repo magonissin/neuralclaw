@@ -33,9 +33,8 @@ Este manifesto documenta o inventário físico de ferramentas nativas e executá
 | `WorktreeManager`| `scripts/core/worktree_manager.py` | Ciclo de vida de Git Worktrees e Staging isolado. |
 | `MultiAgentQAGate`| `scripts/verification/multiagent_qa_gate.py`| 5 Portões de qualidade adversarial antes do merge. |
 | `MultiAgentOrchestrator`| `scripts/core/multiagent_orchestrator.py` | Semáforo de concorrência ($\le 2$ workers) e jitter de 3s. |
-| `AntigravityBridgeTest`| `scripts/tools/test_antigravity_bridge.py` | Smoke test pré-flight de 2s e auto-adaptação a updates. |
-| `MemorySweeper` | `scripts/core/memory_sweeper.py` | Condensação de causalidade SQLite e decay de imunidade. |
-| `RadioEmitter` | `scripts/bridge/emit_radio.py` | Transmissão de pacotes para o Telegram Radio Bridge (`:9333`). |
+| `MemorySweeper` | `scripts/core/memory_sweeper.py` | Requer `.claw/causal_memory.db` e `chroma_db/nc_memory.db`, ausentes nesta instalação. |
+| `RadioEmitter` | `scripts/bridge/emit_radio.py` | Grava a resposta local em `memory/radio/response.md`. |
 
 ---
 

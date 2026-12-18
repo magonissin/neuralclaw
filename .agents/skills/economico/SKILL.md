@@ -4,7 +4,7 @@ description: >-
   Executa pesquisa dupla a custo zero ($0.00) usando LiteLLM/NVIDIA NIM (foco técnico)
   e Gemini API (oráculo estratégico) em paralelo. Use para comparar bibliotecas, validar
   viabilidade técnica/mercado ou pesquisar tópicos sem gastar cota do chat principal.
-  Não usar para leitura massiva de arquivos/pastas locais (usar a skill ergo-1-0).
+  Não usar para leitura massiva de arquivos/pastas locais (usar o Gemini CLI; fallback: skill ergo-1-0).
 ---
 
 # ECONOMICO — Dual Search ($0.00)

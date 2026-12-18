@@ -8,6 +8,7 @@
   "agents": {
     "defaults": {
       "model": "google/gemini-2.5-flash-lite",
+      "heartbeat": { "every": "0m" },
       "workspace": "~/.openclaw/workspace",
       "sandbox": {
         "mode": "non-main"

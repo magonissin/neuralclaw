@@ -74,10 +74,15 @@ def build_config(cwd: str, *, config_overrides: tuple[str, ...] = ()) -> CodexCo
     return CodexConfig(config_overrides=config_overrides, cwd=str(Path(cwd).resolve()))
 
 
-async def run_with_retry(coro_factory: Callable[[], Awaitable[T]], *, max_attempts: int = 3, initial_delay_s: float = 0.5, max_delay_s: float = 4.0) -> T:
+async def run_with_retry(coro_factory: Callable[[], Awaitable[T]], *, max_attempts: int = 3, initial_delay_s: float = 0.5, max_delay_s: float = 4.0, attempts_box: Optional[List[int]] = None) -> T:
     delay, attempt = initial_delay_s, 0
     while True:
         attempt += 1
+        if attempts_box is not None:
+            if attempts_box:
+                attempts_box[0] = attempt
+            else:
+                attempts_box.append(attempt)
         try:
             return await coro_factory()
         except Exception as exc:
@@ -131,8 +136,14 @@ async def open_thread(
 async def run_turn(
     thread: Any, prompt: str, *, cwd: str, sandbox: Sandbox = Sandbox.read_only, approval_mode: ApprovalMode = ApprovalMode.auto_review,
     model: Optional[str] = None, effort: Optional[str | ReasoningEffort] = None, output_schema: Optional[Dict[str, Any]] = None, timeout_sec: int = 180,
+    max_attempts: int = 3,
 ) -> Dict[str, Any]:
-    res = await run_with_retry(lambda: asyncio.wait_for(thread.run(prompt, cwd=cwd, model=model, effort=parse_effort(effort), sandbox=sandbox, approval_mode=approval_mode, output_schema=output_schema), timeout=timeout_sec))
+    attempts_box: List[int] = []
+    res = await run_with_retry(
+        lambda: asyncio.wait_for(thread.run(prompt, cwd=cwd, model=model, effort=parse_effort(effort), sandbox=sandbox, approval_mode=approval_mode, output_schema=output_schema), timeout=timeout_sec),
+        max_attempts=max(1, max_attempts),
+        attempts_box=attempts_box,
+    )
     err, status = getattr(res, "error", None), str(getattr(res, "status", ""))
     failed = bool(err or "failed" in status.lower())
     err_msg = str(err or f"Codex turn failed with status={status}") if failed else None
@@ -140,5 +151,6 @@ async def run_turn(
     return {
         "success": not failed, "thread_id": getattr(thread, "id", None), "final_response": None if failed else getattr(res, "final_response", None),
         "duration_ms": getattr(res, "duration_ms", None), "usage": usage.model_dump() if hasattr(usage, "model_dump") else usage,
+        "attempts": attempts_box[0] if attempts_box else 1,
         "auth_expired": is_auth_error(err_msg), "error": err_msg,
     }

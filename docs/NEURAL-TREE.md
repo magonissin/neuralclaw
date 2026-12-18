@@ -1,6 +1,6 @@
 # NEURAL-TREE — Mapa Físico do Repositório
 
-Atualizado em: 2026-12-13 23:15
+Atualizado em: 2026-12-18 13:27
 
 ```text
 .agent/
@@ -18,181 +18,45 @@ Atualizado em: 2026-12-13 23:15
 .agents/
   skills/
     acordar/
+      SKILL.md
     autonomo/
+      SKILL.md
     blitzkrieg/
-    codex-both/
+      SKILL.md
     economico/
+      SKILL.md
     handoff/
+      SKILL.md
     pulso/
+      SKILL.md
     purga/
+      SKILL.md
     salvar/
+      SKILL.md
     selar/
-.claw/
-  convo_ingestor_state.json
-.env
+      SKILL.md
 .gitignore
-.obsidian/
-  canvas-cache.json
-.opencode/
-  .gitignore
-  bun.lock
-  checkpoints/
-    HANDOFF-2026-06-18-22-06.md
-    HANDOFF-2026-06-18-23-06.md
-    HANDOFF-2026-06-19-02-06.md
-    HANDOFF-2026-06-19-03-06.md
-    HANDOFF-2026-06-19-04-06.md
-    HANDOFF-2026-06-19-05-06.md
-    HANDOFF-2026-06-19-06-06.md
-    HANDOFF-2026-06-19-07-06.md
-    HANDOFF-2026-06-25-14-06.md
-    HANDOFF-2026-06-25-15-06.md
-    HANDOFF-2026-06-26-15-06.md
-    HANDOFF-2026-07-14-22-07.md
-    HANDOFF-2026-07-14-23-07.md
-    HANDOFF-2026-09-26-00-09.md
-    HANDOFF-2026-11-18-15-11.md
-    HANDOFF-2026-11-18-20-11.md
-    HANDOFF-2026-11-24-16-11.md
-    HANDOFF-2026-11-24-17-11.md
-    HANDOFF-2026-11-24-18-11.md
-    HANDOFF-2026-11-24-21-11.md
-    HANDOFF-2026-11-24-22-11.md
-    HANDOFF-2026-11-25-18-11.md
-    HANDOFF-2026-11-25-21-11.md
-    HANDOFF-2026-11-26-21-11.md
-    HANDOFF-2026-11-28-01-11.md
-    HANDOFF-2026-11-29-15-11.md
-    HANDOFF-2026-11-29-16-11.md
-    HANDOFF-2026-11-29-18-11.md
-    HANDOFF-2026-11-29-23-11.md
-    HANDOFF-2026-12-05-00-12.md
-    HANDOFF-2026-12-11-19-06.md
-    HANDOFF-2026-12-11-21-17.md
-    HANDOFF-2026-12-11-22-02.md
-    HANDOFF-2026-12-11-22-47.md
-    HANDOFF-2026-12-11-23-51.md
-    HANDOFF-2026-12-12-00-58.md
-    HANDOFF-2026-12-12-01-05.md
-  package.json
 .opencodeignore
-.pytest_cache/
-  .gitignore
-  CACHEDIR.TAG
-  README.md
-  v/
-    cache/
-.tmp/
-  acordar_logs/
-    Daemon.err.log
-    Daemon.out.log
-    Dashboard.err.log
-    Dashboard.out.log
-    Gateway.err.log
-    Gateway.out.log
-    LiteLLM.err.log
-    LiteLLM.out.log
-    Ollama.err.log
-    Ollama.out.log
-    OpenCode.err.log
-    OpenCode.out.log
-    supervisor.log
-  codex_threads.json
-  council_state.json
-  handoff.md
-  nc_ep_f6_source_of_truth.md
 AGENTS.md
-archive/
-  tests_legacy_2026/
-    test_dispatcher_integration.py
-    test_multiagent_full_lifecycle.py
-    test_services.py
-  workflows_legacy_2026/
-    acordar.md
-    auditar.md
-    auditar-diff.md
-    corrigir.md
-    desligar.md
-    economico.md
-    executar.md
-    ligar.md
-    planejar.md
-    pulso.md
-    purga.md
-    raio-x.md
-    salvar.md
-    selar.md
-arsenal_skills/
-  skill_485f7529/
-    SKILL.md
-    skill_verification.py
-  skill_491e3b7c/
-    SKILL.md
-    skill_verification.py
-  skill_bbcb151f/
-    SKILL.md
-    skill_verification.py
-  skill_fb4a619c/
-    SKILL.md
-    skill_verification.py
-chroma_db/
-  2345a9d8-2c70-4258-a1f4-ae066f025a2e/
-    data_level0.bin
-    header.bin
-    length.bin
-    link_lists.bin
-  2c2dfb11-9555-4d5c-b0aa-50e0b62c52cb/
-    data_level0.bin
-    header.bin
-    length.bin
-    link_lists.bin
-  chroma.sqlite3
-  de8ffc06-3457-4aed-abdd-b759d813272b/
-    data_level0.bin
-    header.bin
-    length.bin
-    link_lists.bin
 config/
   __init__.py
   litellm_config.yaml
-  litellm_config.yaml.bak
   multipost_profiles.json
   openclaw.json
   settings.py
-database/
-  litellm_budget.db
 docs/
   BLITZMANUAL.md
   MANUALCLAW.md
   NEURAL-TREE.md
   TOOLS.md
 DRAGON.md
-logs/
-  bridge_debug.log
-  healer.log
-  radio_emit.log
 memory/
-MEMORY.md
-  ACTIVE_BRIEFING.md
-  anchor.bin
   metrics/
     last_postmortem.json
-  mined_products.json
-  radio/
-    response.md
+MEMORY.md
 obsidian/
   NEURAL_MAP.canvas
 pair-mobile.ps1
-projects/
-  llm-finops-gateway/
-    .gitignore
-    assets/
-    budget_db.py
-    finops_gateway.db
-    gateway.py
-    README.md
-    requirements.txt
-    telemetry.py
 public/
   causal-dashboard.html
   vendor/
@@ -201,21 +65,18 @@ pyproject.toml
 pytest.ini
 README.md
 requirements.txt
-sandboxes/
-  sandbox1/
-scratch/
 scripts/
   __init__.py
   bridge/
     antigravity_port_finder.py
     antigravity_wifi_bridge.py
-    bridge.log
     emit_radio.py
     pair_mobile.py
   core/
     __init__.py
     agentapi_worker.py
     agents/
+      agent_publisher.py
     api_gateway.py
     apply-evolution.ps1
     async-bash.py
@@ -223,14 +84,25 @@ scripts/
     context_truncator.py
     daemon_cron.py
     daemon_wrapper.ps1
-    dispatcher.py
     dispatch-task.ps1
+    dispatcher.py
     gatekeeper.py
     healer_telemetry.py
     install_autostart.ps1
     launch_antigravity.ps1
     lazy_ingest.py
     lib/
+      __init__.py
+      clean-zombies-surgical.ps1
+      clean-zombies.ps1
+      garbage_collector.py
+      infra_utils.py
+      message_processor.py
+      oraculo_io.py
+      postmortem_hermes.py
+      scout_agent.py
+      sniper.py
+      vault_db.py
     ligar_malha.ps1
     litellm_ignitor.py
     litellm_wrapper.ps1
@@ -252,9 +124,26 @@ scripts/
     register-coordinator.ps1
     repo-map.py
     routes/
+      osint_api.py
     seed_agents.py
-    services/
     service-wrapper.ps1
+    services/
+      __init__.py
+      agent_state_buffer.py
+      api_apify.py
+      api_firecrawl.py
+      api_multipost.py
+      attacker.py
+      causal_memory.py
+      chroma_repository.py
+      codex_bridge.py
+      codex_council.py
+      command_parser_service.py
+      config_service.py
+      dependency_mapper.py
+      memory_repository.py
+      multipost_worker.py
+      nc_convo_ingestor.py
     skill_synthesizer.py
     socket_watcher.ps1
     start-neuralclaw.ps1
@@ -264,9 +153,12 @@ scripts/
     suture-edit.py
     sync_watcher.py
     workflows/
+      workflow_audit.py
     worktree_manager.py
   crons/
     lib/
+      acts.py
+      monitor.py
     predictive_healer.py
     register_crons.ps1
     run-free-api-radar.ps1
@@ -286,6 +178,9 @@ scripts/
   memory/
     mfs_clear.py
     tier3_watchdog.py
+  metal_doctor/
+    dashboard_server.py
+    mcp_server.py
   ping_keys.py
   review/
     canvas_health_group.py
@@ -315,7 +210,6 @@ scripts/
     ergo_client.py
     ghost_seal.py
     modo_economico.py
-    modo_economico.py.bak
     postmortem_hermes.py
     raio_x.py
     selar_projeto_generator.py
@@ -369,15 +263,10 @@ scripts/
     unify_gate.py
     verify_gate.py
 security/
-  .vault
-  certs/
-    antigravity_bridge_cert.pem
-    antigravity_bridge_key.pem
   nemoclaw/
     pathguard.json
     RUNBOOK.md
   vault/
-    .env
     .gitignore
     rotate.ps1
     RUNBOOK.md
@@ -394,6 +283,7 @@ tests/
   test_verify_gate.py
   unit/
     core/
+      __init__.py
 uv.lock
 winsw/
   install_dashboard_service.ps1
@@ -406,15 +296,4 @@ winsw/
   NeuralClawOllamaA.xml
   NeuralClawOpenCode.xml
   NeuralClawVoice.xml
-workspaces/
-  orchestrator/
-    .openclaw/
-    AGENTS.md
-    BOOTSTRAP.md
-    HEARTBEAT.md
-    IDENTITY.md
-    SOUL.md
-    TOOLS.md
-    USER.md
-  sim-ecommerce-checkout/
 ```

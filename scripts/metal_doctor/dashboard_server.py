@@ -21,12 +21,52 @@ SERVICES = [
     {"port": 8787, "name": "Dashboard Principal", "cmd": [PYTHONW, os.path.join(BASE_DIR, "scripts", "dashboard.py")]},
     {"port": 11434, "name": "Ollama Local", "cmd": None},
     {"port": 6379, "name": "Redis Cache", "cmd": None},
-    {"port": 9333, "name": "Watchdog / CDP", "cmd": None},
+    {"port": 9333, "name": "Watchdog / CDP", "cmd": [os.path.expanduser(r"~\AppData\Local\Programs\Antigravity\Antigravity.exe"), "--remote-debugging-port=9333", "--enable-gpu-rasterization", "--enable-accelerated-2d-canvas", "--ignore-gpu-blacklist", "--use-gl=desktop", "--enable-features=WebGPU,GPU", "--user-data-dir=" + os.path.expanduser(r"~\.gemini\antigravity-ide-profile")]},
     {"port": 9340, "name": "Antigravity Wi-Fi Bridge", "cmd": [PYTHONW, os.path.join(BASE_DIR, "scripts", "bridge", "antigravity_wifi_bridge.py")]},
 ]
 
-LAST_HEAL: dict[int, float] = {}
+LAST_HEAL: dict[int | str, float] = {}
 HEAL_COOLDOWN_SEC = 20.0
+AUTOCOPY_SCRIPT = os.path.join(BASE_DIR, "scripts", "utils", "agy_autocopy_notify.py")
+
+
+def is_autocopy_up() -> bool:
+    try:
+        r = subprocess.run(
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "if (Get-CimInstance Win32_Process -Filter \"Name LIKE '%python%'\" | Where-Object { $_.CommandLine -match 'agy_autocopy_notify\\.py' }) { '1' } else { '0' }",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=3,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        return r.stdout.strip() == "1"
+    except Exception:
+        return False
+
+
+def recover_autocopy() -> dict:
+    if is_autocopy_up():
+        return {"ok": True, "detail": "Auto-Copy + Popup já está UP"}
+    now = time.time()
+    if now - LAST_HEAL.get("PROC", 0) < HEAL_COOLDOWN_SEC:
+        return {"ok": False, "detail": "Aguardando cooldown de recuperação"}
+    LAST_HEAL["PROC"] = now
+    try:
+        subprocess.Popen(
+            [PYTHONW, AUTOCOPY_SCRIPT],
+            cwd=BASE_DIR,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
+        )
+        return {"ok": True, "detail": "Auto-cura disparada para Auto-Copy + Popup"}
+    except Exception as e:
+        return {"ok": False, "detail": f"Falha ao iniciar Auto-Copy + Popup: {e}"}
 
 
 def is_port_up(port: int, timeout: float = 0.4) -> bool:
@@ -65,7 +105,7 @@ def recover_port(port: int) -> dict:
 
 
 def get_health_snapshot() -> list[dict]:
-    return [
+    items: list[dict] = [
         {
             "port": s["port"],
             "name": s["name"],
@@ -74,6 +114,15 @@ def get_health_snapshot() -> list[dict]:
         }
         for s in SERVICES
     ]
+    items.append(
+        {
+            "port": "PROC",
+            "name": "Auto-Copy + Popup",
+            "up": is_autocopy_up(),
+            "auto_heal": True,
+        }
+    )
+    return items
 
 
 async def auto_heal_loop():
@@ -83,6 +132,9 @@ async def auto_heal_loop():
                 if s["cmd"] and not is_port_up(s["port"]):
                     res = recover_port(s["port"])
                     print(f"[metal-doctor] {res['detail']}", flush=True)
+            if not is_autocopy_up():
+                res = recover_autocopy()
+                print(f"[metal-doctor] {res['detail']}", flush=True)
         except Exception as e:
             print(f"[metal-doctor] Erro no loop: {e}", flush=True)
         await asyncio.sleep(5.0)
@@ -132,7 +184,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
             <span class="badge ${s.up ? 'up' : 'down'}">${s.up ? 'UP' : 'DOWN'}</span>
           </div>
           <div class="name">${s.name}</div>
-          ${(!s.up && s.auto_heal) ? `<button onclick="recover(${s.port})">Recuperar agora</button>` : ''}
+          ${(!s.up && s.auto_heal) ? `<button onclick="recover('${s.port}')">Recuperar agora</button>` : ''}
         </div>
       `).join('');
       document.getElementById('updated').textContent = 'Auto-cura ativa · ' + new Date().toLocaleTimeString();
@@ -158,8 +210,10 @@ async def handle_health(_request: web.Request) -> web.Response:
 
 
 async def handle_recover(request: web.Request) -> web.Response:
-    port = int(request.match_info["port"])
-    return web.json_response(recover_port(port))
+    raw = request.match_info["port"]
+    if raw == "PROC":
+        return web.json_response(recover_autocopy())
+    return web.json_response(recover_port(int(raw)))
 
 
 async def on_startup(app: web.Application) -> None:

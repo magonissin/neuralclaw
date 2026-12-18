@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
+from importlib.util import find_spec
 import random
 from pydantic import BaseModel
 import uvicorn
@@ -32,15 +33,19 @@ async def lifespan(app: FastAPI):
     await init_db()
     sys.stdout.write("[LIFESPAN] Banco de dados inicializado.\n")
     # Inicializa skfolio cache worker e Redis IPC Subscriber em background
+    skfolio_task = ipc_task = None
     try:
         from scripts.op_churn.hedge_guard import update_skfolio_volatility_task, redis_ipc_subscriber_task
         skfolio_task = asyncio.create_task(update_skfolio_volatility_task())
         ipc_task = asyncio.create_task(redis_ipc_subscriber_task())
         sys.stdout.write("[LIFESPAN] skfolio risk worker e Redis IPC Subscriber ativos.\n")
+    except ModuleNotFoundError as e:
+        if e.name in ("scripts.op_churn", "scripts.op_churn.hedge_guard"):
+            sys.stdout.write("[LIFESPAN] hedge_guard ausente; skfolio e Redis IPC inativos.\n")
+        else:
+            sys.stderr.write(f"[LIFESPAN_WARN] Dependência ausente: {e}\n")
     except Exception as e:
         sys.stderr.write(f"[LIFESPAN_WARN] Falha ao iniciar workers em background: {e}\n")
-        skfolio_task = None
-        ipc_task = None
     yield
     # [SHUTDOWN]
     if skfolio_task:
@@ -66,6 +71,11 @@ try:
     from scripts.core.routes.osint_api import router as osint_router
     app.include_router(osint_router)
     sys.stdout.write("[OSINT_ENGINE] Rotas /v1/osint registradas no FastMCP.\n")
+except ModuleNotFoundError as e:
+    if e.name == "scripts.core.services.scrapling_engine":
+        sys.stdout.write("[OSINT_ENGINE] scrapling_engine ausente; /v1/osint inativo.\n")
+    else:
+        sys.stderr.write(f"[OSINT_ENGINE_WARN] Dependência ausente: {e}\n")
 except Exception as e:
     sys.stderr.write(f"[OSINT_ENGINE_WARN] Falha ao registrar rotas OSINT: {e}\n")
 
@@ -79,8 +89,18 @@ memory_repo = MemoryRepository()
 # [TITANIUM VAULT] Injeção de Identidade no Processo
 def _unseal_and_inject():
     try:
-        from utils.unseal_gemini import main as unseal_gemini_main
-        from utils.unseal_openrouter import main as unseal_or_main
+        # Os wrappers chamam sys.exit(1) no import se faltar o módulo de suporte.
+        missing = [m for m in ("scripts.tools.seal_token", "scripts.tools.seal_openrouter")
+                   if find_spec(m) is None]
+        if missing:
+            sys.stderr.write(f"[VAULT_WARN] Injeção ignorada; ausentes: {', '.join(missing)}\n")
+            return
+        try:
+            from scripts.utils.unseal_gemini import main as unseal_gemini_main
+            from scripts.utils.unseal_openrouter import main as unseal_or_main
+        except SystemExit as exc:
+            sys.stderr.write(f"[VAULT_FAIL] Importação interrompida (código {exc.code}).\n")
+            return
         from io import StringIO
         import contextlib
 

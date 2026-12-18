@@ -20,9 +20,18 @@ BRAIN_GLOB = os.path.join(
     "transcript.jsonl",
 )
 
+CODEX_GLOBS = [
+    os.path.join(os.path.expanduser("~"), ".codex", "sessions", "*", "*", "*", "*.jsonl"),
+    os.path.join(r"D:\.codex-pessoal", "sessions", "*", "*", "*", "*.jsonl"),
+]
 
-def get_latest_transcript() -> str | None:
-    files = glob.glob(BRAIN_GLOB)
+
+def get_latest_file(patterns: str | list[str]) -> str | None:
+    if isinstance(patterns, str):
+        patterns = [patterns]
+    files: list[str] = []
+    for p in patterns:
+        files.extend(glob.glob(p))
     if not files:
         return None
     return max(files, key=os.path.getmtime)
@@ -77,7 +86,16 @@ def extract_final_response(entry: dict) -> str | None:
     return None
 
 
-def get_last_step_index(path: str) -> int:
+def extract_codex_response(entry: dict) -> str | None:
+    if entry.get("type") == "event_msg":
+        payload = entry.get("payload") or {}
+        if payload.get("type") == "task_complete":
+            text = payload.get("last_agent_message") or ""
+            return text.strip() or None
+    return None
+
+
+def get_last_index(path: str, key: str) -> int:
     last_idx = -1
     try:
         with open(path, "r", encoding="utf-8", errors="ignore") as f:
@@ -86,7 +104,7 @@ def get_last_step_index(path: str) -> int:
                 if not line:
                     continue
                 try:
-                    last_idx = max(last_idx, int(json.loads(line).get("step_index", -1)))
+                    last_idx = max(last_idx, int(json.loads(line).get(key, -1)))
                 except Exception:
                     continue
     except OSError:
@@ -95,20 +113,21 @@ def get_last_step_index(path: str) -> int:
 
 
 def main() -> None:
-    current_file: str | None = None
-    last_step = -1
-    print("[agy_autocopy_notify] Watcher iniciado.", flush=True)
+    agy_file: str | None = None
+    agy_step = -1
+    codex_file: str | None = None
+    codex_ord = -1
+    print("[agy_autocopy_notify] Watcher iniciado (Antigravity + Codex CLI).", flush=True)
 
     while True:
-        latest = get_latest_transcript()
-        if latest and latest != current_file:
-            current_file = latest
-            last_step = get_last_step_index(current_file)
-            print(f"[agy_autocopy_notify] Monitorando: {current_file} (step>{last_step})", flush=True)
+        latest_agy = get_latest_file(BRAIN_GLOB)
+        if latest_agy and latest_agy != agy_file:
+            agy_file = latest_agy
+            agy_step = get_last_index(agy_file, "step_index")
 
-        if current_file and os.path.exists(current_file):
+        if agy_file and os.path.exists(agy_file):
             try:
-                with open(current_file, "r", encoding="utf-8", errors="ignore") as f:
+                with open(agy_file, "r", encoding="utf-8", errors="ignore") as f:
                     for line in f:
                         line = line.strip()
                         if not line:
@@ -118,15 +137,42 @@ def main() -> None:
                         except Exception:
                             continue
                         idx = int(entry.get("step_index", -1))
-                        if idx <= last_step:
+                        if idx <= agy_step:
                             continue
-                        last_step = idx
+                        agy_step = idx
                         text = extract_final_response(entry)
                         if text:
                             copy_to_clipboard(text)
                             preview = text.splitlines()[0][:80]
                             show_toast("Antigravity concluiu", f"Copiado: {preview}")
-                            print(f"[agy_autocopy_notify] Copiado step {idx} ({len(text)} chars)", flush=True)
+            except OSError:
+                pass
+
+        latest_codex = get_latest_file(CODEX_GLOBS)
+        if latest_codex and latest_codex != codex_file:
+            codex_file = latest_codex
+            codex_ord = get_last_index(codex_file, "ordinal")
+
+        if codex_file and os.path.exists(codex_file):
+            try:
+                with open(codex_file, "r", encoding="utf-8", errors="ignore") as f:
+                    for line in f:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            entry = json.loads(line)
+                        except Exception:
+                            continue
+                        idx = int(entry.get("ordinal", -1))
+                        if idx <= codex_ord:
+                            continue
+                        codex_ord = idx
+                        text = extract_codex_response(entry)
+                        if text:
+                            copy_to_clipboard(text)
+                            preview = text.splitlines()[0][:80]
+                            show_toast("Codex CLI concluiu", f"Copiado: {preview}")
             except OSError:
                 pass
 

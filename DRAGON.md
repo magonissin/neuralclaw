@@ -10,9 +10,9 @@
 
 <!-- §2 COMPACT METAL TOPOLOGY -->
 <metal_state>
-  <sockets>:4000 (LiteLLM/NIM 550B) | :4096 (OpenCode) | :4097 (Daemon) | :8787 (Dashboard) | :11434 (Ollama) | :6379 (Redis) | :9333 (Radio)</sockets>
+  <sockets>:4000 (LiteLLM) | :4096 (OpenCode) | :4097 (Daemon) | :6379 (Redis) | :8787 (Dashboard) | :9333 (Antigravity CDP) | :9340 (Wi-Fi Bridge) | :9345 (Metal Doctor) | :11434 (Ollama) | :18789 (OpenClaw)</sockets>
   <memory_index>
-    - War Room: D:\neuralclaw\obsidian\00_WAR_ROOM.md
+    - Mapa físico: D:\neuralclaw\docs\NEURAL-TREE.md
     - Memory Graph: D:\neuralclaw\MEMORY.md
     - Architecture: D:\neuralclaw\docs\NEURAL-TREE.md
   </memory_index>

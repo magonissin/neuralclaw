@@ -76,7 +76,8 @@ $svcs = @(
        env=@{ OLLAMA_HOST='127.0.0.1:11434'; OLLAMA_MODELS='D:\Ollama_A\models'; OLLAMA_ORIGINS='*' } },
     @{ n='Gateway';   p=18789; exe='node.exe'; a=('"{0}" gateway run --port 18789' -f (Join-Path $npm 'node_modules\openclaw\dist\index.js')); grace=60; opt=$false; owners=@('node'); vault=$true;
        env=@{ OPENCLAW_CONFIG_PATH="$root\config\openclaw.json" } },
-    @{ n='Dashboard'; p=8787;  exe=$py; a='scripts\dashboard.py'; grace=60; opt=$true; owners=@('python') }
+    @{ n='Dashboard'; p=8787;  exe=$py; a='scripts\dashboard.py'; grace=60; opt=$true; owners=@('python') },
+    @{ n='MetalDoc';  p=9345;  exe=$py; a='scripts\metal_doctor\dashboard_server.py'; grace=30; opt=$true; owners=@('python') }
 )
 $state = @{}
 foreach ($s in $svcs) { $state[$s.n] = @{ pid=0; started=[datetime]::MinValue; tries=0; next=[datetime]::MinValue; failed=$false; conflict=$false } }

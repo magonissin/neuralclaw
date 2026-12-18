@@ -112,3 +112,83 @@ def test_failure_path_empty_order_missing_cwd_and_auth_error(tmp_path):
     ):
         auth_res = asyncio.run(codex_bridge.dispatch_order("c-auth", "Audit", cwd=str(tmp_path), threads_file=threads_file))
     assert auth_res["success"] is False and auth_res["auth_expired"] is True
+
+
+def test_hardening_no_retry_no_resumed_fallback_home_isolation_and_persist_guard(tmp_path: Path, monkeypatch) -> None:
+    import scripts.core.services.codex_bridge as cb
+    threads_file = tmp_path / "threads.json"
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    cb.bind_thread("conv-1", "t-legacy", threads_file)
+    assert cb.get_bound_thread("conv-1", threads_file) == "t-legacy"
+
+    home1, home2 = tmp_path / "home1", tmp_path / "home2"
+    monkeypatch.setenv("CODEX_HOME", str(home1))
+    cb.bind_thread("conv-1", "t-h1", threads_file)
+    monkeypatch.setenv("CODEX_HOME", str(home2))
+    cb.bind_thread("conv-1", "t-h2", threads_file)
+
+    assert cb.get_bound_thread("conv-1", threads_file) == "t-h2"
+    monkeypatch.setenv("CODEX_HOME", str(home1))
+    assert cb.get_bound_thread("conv-1", threads_file) == "t-h1"
+    assert cb.clear_bound_thread("conv-1", threads_file) is True
+    assert cb.get_bound_thread("conv-1", threads_file) is None
+    monkeypatch.setenv("CODEX_HOME", str(home2))
+    assert cb.get_bound_thread("conv-1", threads_file) == "t-h2"
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    assert cb.get_bound_thread("conv-1", threads_file) == "t-legacy"
+
+    # 1) No retry on transient error in bridge (max_attempts=1) & no resumed fallback
+    calls = {"run": 0, "start": 0}
+
+    class _FailThread:
+        id = "t-h2"
+
+        async def run(self, *args, **kwargs):
+            calls["run"] += 1
+            raise TimeoutError("transient timeout")
+
+    class _CodexNoFallback:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def thread_resume(self, *args, **kwargs):
+            return _FailThread()
+
+        async def thread_start(self, *args, **kwargs):
+            calls["start"] += 1
+            return _FailThread()
+
+    monkeypatch.setenv("CODEX_HOME", str(home2))
+    monkeypatch.setattr(cb, "AsyncCodex", _CodexNoFallback)
+    res_fail = asyncio.run(cb.dispatch_order("conv-1", "check", cwd=str(tmp_path), max_turns=0, threads_file=threads_file))
+    assert res_fail["success"] is False
+    assert res_fail["attempts"] == 0
+    assert calls == {"run": 1, "start": 0}
+
+    # 2) Persistence failure after successful turn preserves response
+    class _OkThread:
+        id = "t-ok"
+
+        async def run(self, *args, **kwargs):
+            return SimpleNamespace(error=None, status="completed", final_response="ok-resp", duration_ms=10, usage=None)
+
+    class _CodexOk(_CodexNoFallback):
+        async def thread_resume(self, *args, **kwargs):
+            raise RuntimeError("not found")
+
+        async def thread_start(self, *args, **kwargs):
+            return _OkThread()
+
+    monkeypatch.setattr(cb, "AsyncCodex", _CodexOk)
+    monkeypatch.setattr(cb, "bind_thread", lambda *a, **kw: (_ for _ in ()).throw(OSError("disk full")))
+    res_ok = asyncio.run(cb.dispatch_order("conv-2", "check", cwd=str(tmp_path), max_turns=0, threads_file=threads_file))
+    assert res_ok["success"] is True
+    assert res_ok["final_response"] == "ok-resp"
+    assert res_ok["attempts"] == 1
+    assert "disk full" in res_ok["persistence_warning"]
