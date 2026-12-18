@@ -70,30 +70,15 @@ class WorktreeManager:
         branch_name: str,
         base_ref: str = "main",
     ) -> str:
-        """
-        Prunes stale worktrees (git worktree prune).
-        If worktree path exists, removes it cleanly.
-        Runs git worktree add -b {branch_name} {worktree_path} {base_ref}.
-        Returns worktree absolute path.
-        """
-        # 1. Prune stale worktrees
-        self._run_git(["worktree", "prune"])
-
-        # Target directory path
-        worktree_path = (self.worktrees_base_dir / worktree_name).resolve()
-
-        # 2. If worktree path exists, removes it cleanly
-        if worktree_path.exists():
-            self._run_git(["worktree", "remove", "--force", str(worktree_path)])
-            self._run_git(["worktree", "prune"])
-            if worktree_path.exists():
-                shutil.rmtree(worktree_path, ignore_errors=True)
-
-        # Ensure branch does not collide if recreated
+        """Create a new worktree without replacing existing work or branches."""
+        worktree_path = self.worktrees_base_dir / worktree_name
+        if worktree_path.resolve().parent != self.worktrees_base_dir:
+            raise ValueError("Expected a direct child of the worktree directory")
+        if os.path.lexists(worktree_path):
+            raise FileExistsError(f"Worktree path already exists: {worktree_path}")
         if self._branch_exists(branch_name):
-            self._run_git(["branch", "-D", branch_name])
+            raise FileExistsError(f"Branch already exists: {branch_name}")
 
-        # 3. Runs git worktree add -b {branch_name} {worktree_path} {base_ref}
         add_res = self._run_git(
             ["worktree", "add", "-b", branch_name, str(worktree_path), base_ref]
         )
@@ -102,7 +87,6 @@ class WorktreeManager:
                 f"Failed to create worktree '{worktree_name}' on branch '{branch_name}': {add_res.stderr.strip()}"
             )
 
-        # 4. Returns worktree absolute path
         return str(worktree_path)
 
     def remove_worktree(

@@ -117,6 +117,17 @@ def test_session_persistence_reset_fallback_and_resume_packer(tmp_path, monkeypa
     assert rp["success"] is True and rp["resumed_packer"] is True and packer_resumed == ["thr-1"] and packer_calls[0]["effort"] == ReasoningEffort.low
 
 
+def test_profile_isolation_and_explicit_state(tmp_path, monkeypatch):
+    monkeypatch.setattr(codex_council, "BASE_DIR", str(tmp_path))
+    monkeypatch.setattr(codex_council, "DEFAULT_STATE_FILE", tmp_path / "state.json")
+    resolve = codex_council._resolve_state_file
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "one"))
+    default, session = resolve(), resolve("review")
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "two"))
+    assert default != resolve() and session != resolve("review")
+    assert resolve("review", tmp_path / "manual.json") == tmp_path / "manual.json"
+
+
 def test_failure_path_invalid_json_timeout_and_revoked_auth(tmp_path):
     """Failure Path: invalid JSON, timeout, and revoked auth fail explicitly."""
     state_file = tmp_path / "council_state.json"

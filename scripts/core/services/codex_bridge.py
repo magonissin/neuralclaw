@@ -1,7 +1,8 @@
 """NeuralClaw Antigravity <-> Codex Bridge (1-turn delegation + native OAuth)."""
 from __future__ import annotations
 
-import argparse, asyncio, hashlib, json, os, subprocess, sys
+import argparse, asyncio, json, os, subprocess, sys
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -10,36 +11,42 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from openai_codex import AsyncCodex, Sandbox
-from scripts.core.codex_worker import build_config, format_context_prompt, health_check, is_auth_error, open_thread, resolve_codex_bin, run_turn, select_model_profile, write_json_atomic
+from scripts.core.codex_worker import build_config, format_context_prompt, health_check, is_auth_error, open_thread, profile_state_path, resolve_codex_bin, run_turn, select_model_profile, write_json_atomic
 
 DEFAULT_THREADS_FILE = Path(BASE_DIR) / ".tmp" / "codex_threads.json"
 
 
-def _effective_codex_home() -> str:
-    raw = os.environ.get("CODEX_HOME", "").strip()
-    if not raw:
-        return ""
-    return os.path.normcase(str(Path(raw).expanduser().resolve()))
-
-
 def _scoped_threads_file(threads_file: Optional[Path] = None) -> Path:
-    base = threads_file or DEFAULT_THREADS_FILE
-    home = _effective_codex_home()
-    if not home:
-        return base
-    tag = hashlib.sha256(home.encode("utf-8")).hexdigest()[:12]
-    return base.with_name(f"{base.stem}.{tag}{base.suffix}")
+    return profile_state_path(threads_file or DEFAULT_THREADS_FILE)
+
+
+@contextmanager
+def _map_lock(path: Path):
+    """Serialize the read/modify/replace cycle on a stable sibling file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.with_suffix(".lock").open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        yield  # Closing the handle releases the OS lock even on failure.
 
 
 def _load_map(threads_file: Optional[Path] = None) -> Dict[str, str]:
     path = _scoped_threads_file(threads_file)
+    # Only the default account may inherit the old unscoped map, once.
+    home = os.environ.get("CODEX_HOME", "").strip()
+    if not path.exists() and (not home or Path(home).expanduser().resolve() == (Path.home() / ".codex").resolve()):
+        path = threads_file or DEFAULT_THREADS_FILE
     if not path.is_file():
         return {}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return {str(k): str(v) for k, v in data.items() if k and v} if isinstance(data, dict) else {}
-    except Exception:
-        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not all(k and isinstance(v, str) and v for k, v in data.items()):
+        raise ValueError("Invalid Codex thread map")
+    return data
 
 
 def get_bound_thread(conversation_id: str, threads_file: Optional[Path] = None) -> Optional[str]:
@@ -48,18 +55,22 @@ def get_bound_thread(conversation_id: str, threads_file: Optional[Path] = None) 
 
 def bind_thread(conversation_id: str, thread_id: str, threads_file: Optional[Path] = None) -> None:
     if conversation_id and thread_id:
-        mapping = _load_map(threads_file)
-        mapping[conversation_id] = thread_id
-        write_json_atomic(_scoped_threads_file(threads_file), mapping)
+        path = _scoped_threads_file(threads_file)
+        with _map_lock(path):
+            mapping = _load_map(threads_file)
+            mapping[conversation_id] = thread_id
+            write_json_atomic(path, mapping)
 
 
 def clear_bound_thread(conversation_id: str, threads_file: Optional[Path] = None) -> bool:
-    mapping = _load_map(threads_file)
-    if not conversation_id or conversation_id not in mapping:
-        return False
-    del mapping[conversation_id]
-    write_json_atomic(_scoped_threads_file(threads_file), mapping)
-    return True
+    path = _scoped_threads_file(threads_file)
+    with _map_lock(path):
+        mapping = _load_map(threads_file)
+        if not conversation_id or conversation_id not in mapping:
+            return False
+        del mapping[conversation_id]
+        write_json_atomic(path, mapping)
+        return True
 
 
 def extract_conversation_context(conversation_id: str, *, brain_dir: Optional[Path] = None, max_turns: int = 8, max_chars: int = 5000) -> str:
@@ -101,9 +112,11 @@ async def dispatch_order(
         return {"success": False, "thread_id": None, "auth_expired": False, "error": f"Working directory does not exist: {resolved}"}
 
     sel_model, sel_effort, route_reason = select_model_profile("bridge", text=order, model=model, effort=effort)
-    existing_tid = get_bound_thread(conversation_id, threads_file) if conversation_id else None
+    existing_tid = None
     context, fallback = "", None
     try:
+        if conversation_id:
+            existing_tid = await asyncio.to_thread(get_bound_thread, conversation_id, threads_file)
         async with AsyncCodex(build_config(resolved)) as codex:
             thread, resumed, fallback = await open_thread(codex, cwd=resolved, sandbox=sandbox, model=sel_model, ephemeral=(not bool(conversation_id)), resume_thread_id=existing_tid)
             if not resumed and conversation_id and max_turns > 0:
@@ -115,7 +128,7 @@ async def dispatch_order(
 
     if res.get("success") and conversation_id and res.get("thread_id"):
         try:
-            bind_thread(conversation_id, res["thread_id"], threads_file)
+            await asyncio.to_thread(bind_thread, conversation_id, res["thread_id"], threads_file)
         except Exception as exc:
             res["persistence_warning"] = str(exc)
     res["context_injected"], res["resumed"] = bool(context), resumed

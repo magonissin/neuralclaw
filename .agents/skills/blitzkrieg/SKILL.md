@@ -16,11 +16,11 @@ Camada tática sobre o `/autonomo`. Motores disponíveis: **Antigravity (Comanda
 
 1. **Recon:** `ergo-1-0`, `deepwiki` ou `codex-bridge` (read-only) mapeiam o terreno.
 2. **Plano:** `codex_council.py` (opcional se ≥ 4 arquivos) divide em frentes com **arquivos exclusivos**. Contratos (assinaturas, schemas) vão como **texto** no briefing; se a costura for complexa, faça a interface em série antes de paralelizar.
-3. **Delegar:** crie 1 worktree por agente (`WorktreeManager.create_worktree("blitz-wt-a", "blitz-a")`) e dispare em paralelo (teto provisório: **4 agentes**; validado ao vivo com 2).
-4. **Compilar:** rode `verify_gate.py --allow ...` em cada worktree, faça `git add && git commit` (só o integrador commita) e una via `WorktreeManager.stage_branches(branches, auto_merge=False, preserve_on_fail=True)`.
+3. **Delegar:** antes do paralelo, rode `python "D:\neuralclaw\scripts\verification\blitz_preflight.py" --cwd "<repo>" --min-ram-gb 3.5 --json`. Só prossiga com GO e exit 0. Até 2 agentes, cada um com worktree e branch exclusivas por missão. Em colisão, pare e preserve o trabalho anterior.
+4. **Compilar:** rode `verify_gate.py --allow ...` em cada worktree. Só o integrador revisa e executa `git add -- <arquivos>`, confere o resultado e então faz `git commit`. Una via `WorktreeManager.stage_branches(branches, auto_merge=False, preserve_on_fail=True)`.
 5. **Revisar + Encaixar:** crie `create_worktree("blitz-wt-final", "blitz-final", base_ref=<staging_branch>)`, escreva a cola/arquivos compartilhados/testes de integração e rode `verify_gate.py --codex-review --json`.
 6. **Testar + Debug:** se falhar, delegue de volta **só o agente culpado** com o log do erro (máx. **2 voltas**).
-7. **Merge:** `main` limpa → merge `--no-ff` (Política A) e `--clear` nos IDs do Codex.
+7. **Merge:** aplique a Política A de `/autonomo` ao commit final revisado. Para limpar vínculos da missão, use `--clear` com o mesmo `--home` da delegação.
 
 ## 2. Formato da Ordem de Batalha
 ```text
@@ -46,9 +46,9 @@ Subagentes não veem uns aos outros. Todo prompt deve conter:
 3. Contratos congelados e tarefas numeradas.
 4. Ordem explícita: **"NÃO faça git commit"** + comando `verify_gate.py --cwd "<wt>" --allow <arquivos> --pytest-target <teste> --json`.
 
-**Comando do construtor Codex (validado ao vivo):**
+**Construtor Codex:** somente com escrita autorizada. Escolha explicitamente o perfil da conta 1 (`$env:USERPROFILE\.codex`) ou 2 (`D:\.codex-pessoal`).
 ```powershell
-python "D:\neuralclaw\scripts\core\services\codex_bridge.py" "blitz-<missao>-b" "<prompt>" --write --cwd "D:\neuralclaw-worktrees\blitz-wt-b" --effort medium --timeout 600 --json
+python "D:\neuralclaw\scripts\core\services\codex_bridge.py" "blitz-<missao>-b" "<prompt>" --home "<perfil>" --write --cwd "D:\neuralclaw-worktrees\blitz-<missao>-b" --effort medium --timeout 600 --json
 ```
 
 ## 4. Regras de Ferro

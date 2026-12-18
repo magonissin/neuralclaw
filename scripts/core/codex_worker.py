@@ -1,7 +1,7 @@
 """Shared async primitives for OpenAI Codex (`openai_codex` SDK)."""
 from __future__ import annotations
 
-import asyncio, json, os, random, re, tempfile
+import asyncio, hashlib, json, os, random, re, tempfile
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, Optional, Sequence, Tuple, TypeVar
 
@@ -55,6 +55,14 @@ def parse_effort(effort: Optional[str | ReasoningEffort]) -> Optional[ReasoningE
 def format_context_prompt(prompt: str, context: Optional[str]) -> str:
     clean = prompt.strip()
     return f"<context>\n{context.strip()}\n</context>\n\n{clean}" if context and context.strip() else clean
+
+
+def profile_state_path(base: Path) -> Path:
+    """Use the same map for implicit and explicit default Codex homes."""
+    home = os.environ.get("CODEX_HOME", "").strip()
+    resolved = Path(home).expanduser().resolve() if home else (Path.home() / ".codex").resolve()
+    tag = hashlib.sha256(os.path.normcase(str(resolved)).encode("utf-8")).hexdigest()[:12]
+    return base.with_name(f"{base.stem}.{tag}{base.suffix}")
 
 
 def write_json_atomic(path: Path, payload: Any) -> None:

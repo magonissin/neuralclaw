@@ -192,3 +192,43 @@ def test_hardening_no_retry_no_resumed_fallback_home_isolation_and_persist_guard
     assert res_ok["final_response"] == "ok-resp"
     assert res_ok["attempts"] == 1
     assert "disk full" in res_ok["persistence_warning"]
+
+
+def test_legacy_only_inherited_by_default_profile(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    cb = codex_bridge
+    legacy = tmp_path / "threads.json"
+    legacy.write_text('{"shared":"old","second":"kept"}', encoding="utf-8")
+    original = legacy.read_bytes()
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "other"))
+    assert cb.get_bound_thread("shared", legacy) is None
+    cb.bind_thread("shared", "other", legacy)
+    monkeypatch.setenv("CODEX_HOME", str(Path.home() / ".codex"))
+    assert cb.get_bound_thread("shared", legacy) == "old"
+    assert cb.clear_bound_thread("shared", legacy)
+    monkeypatch.delenv("CODEX_HOME")
+    assert cb._load_map(legacy) == {"second": "kept"}
+    assert legacy.read_bytes() == original
+
+
+def test_concurrent_bind_preserves_other_ids(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    target = tmp_path / "threads.json"
+    with ThreadPoolExecutor(max_workers=3) as workers:
+        tasks = [workers.submit(codex_bridge.bind_thread, str(i), str(i), target) for i in range(8)]
+        for task in tasks:
+            task.result()
+    assert codex_bridge._load_map(target) == {str(i): str(i) for i in range(8)}
+
+
+def test_corrupt_map_is_not_replaced(tmp_path):
+    import pytest
+
+    target = tmp_path / "threads.json"
+    scoped = codex_bridge._scoped_threads_file(target)
+    scoped.write_text("{", encoding="utf-8")
+    with pytest.raises(json.JSONDecodeError):
+        codex_bridge.bind_thread("one", "two", target)
+    assert scoped.read_bytes() == b"{"

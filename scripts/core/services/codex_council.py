@@ -10,7 +10,7 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from openai_codex import AsyncCodex, Sandbox
-from scripts.core.codex_worker import build_config, is_auth_error, open_thread, parse_effort, run_turn, select_model_profile, write_json_atomic
+from scripts.core.codex_worker import build_config, is_auth_error, open_thread, parse_effort, profile_state_path, run_turn, select_model_profile, write_json_atomic
 
 ARCHITECT_PROMPT = (
     "Você é ARCHITECT do NeuralClaw (D:\\neuralclaw, Windows/PowerShell 5.1). "
@@ -59,8 +59,8 @@ def _resolve_state_file(session: str = "", state_file: Optional[Path] = None) ->
         safe = re.sub(r"[^a-zA-Z0-9_-]+", "_", session.strip()).strip("_")
         if not safe:
             raise ValueError("Invalid session name.")
-        return Path(BASE_DIR) / ".tmp" / f"council_session_{safe}.json"
-    return DEFAULT_STATE_FILE
+        return profile_state_path(Path(BASE_DIR) / ".tmp" / f"council_session_{safe}.json")
+    return profile_state_path(DEFAULT_STATE_FILE)
 
 
 async def _json_turn(
@@ -100,10 +100,12 @@ async def run_council(
     prev_tid, prev_turns = None, 0
     if session.strip() and not reset and target_state.is_file():
         try:
-            prev = json.loads(target_state.read_text(encoding="utf-8"))
+            prev = json.loads(await asyncio.to_thread(target_state.read_text, encoding="utf-8"))
+            if prev.get("session") != session.strip() or Path(prev["cwd"]) != Path(resolved):
+                raise ValueError("Session name or workspace mismatch")
             prev_tid, prev_turns = prev.get("thread_id") or (prev.get("threads") or {}).get("eng"), int(prev.get("turns", 0))
-        except Exception:
-            prev_tid, prev_turns = None, 0
+        except (OSError, KeyError, ValueError, TypeError, AttributeError) as exc:
+            return {"success": False, "failed_role": "architect", "error": f"Invalid session: {exc}"}
 
     role, telemetry = "architect", {}
     sel_model, sel_arch_effort, route_reason = select_model_profile("architect", text=mission, model=model, effort=architect_effort)
@@ -120,7 +122,10 @@ async def run_council(
         if plan.get("needs_user_approval"):
             order["needs_user_approval"] = True
         tid, turns = getattr(thread, "id", None), prev_turns + 1
-        write_json_atomic(target_state, {"session": session.strip() or None, "turns": turns, "mission": mission.strip(), "cwd": resolved, "thread_id": tid, "plan": plan})
+        await asyncio.to_thread(write_json_atomic, target_state, {
+            "session": session.strip() or None, "turns": turns, "mission": mission.strip(),
+            "cwd": resolved, "thread_id": tid, "plan": plan,
+        })
         out: Dict[str, Any] = {
             "success": True, "session": session.strip() or None, "session_turns": turns, "thread_id": tid,
             "model_profile": {"model": sel_model or "default", "architect_effort": sel_arch_effort, "packer_effort": packer_effort, "reason": route_reason},
@@ -147,8 +152,10 @@ async def resume_packer(
     if not target_state.is_file():
         return {"success": False, "failed_role": "packer", "auth_expired": False, "error": f"State file not found: {target_state}"}
     try:
-        state = json.loads(target_state.read_text(encoding="utf-8"))
+        state = json.loads(await asyncio.to_thread(target_state.read_text, encoding="utf-8"))
         resolved = str(Path(cwd or state["cwd"]).resolve())
+        if (session.strip() and state.get("session") != session.strip()) or Path(state["cwd"]) != Path(resolved):
+            raise ValueError("Session name or workspace mismatch")
         plan = state.get("plan") or {"eng": state.get("eng"), "arch": state.get("arch")}
         payload = {"mission": state["mission"], "plan": plan, "metal_evidence": evidence}
         tid = state.get("thread_id") or (state.get("threads") or {}).get("packer")
@@ -161,7 +168,9 @@ async def resume_packer(
         async with AsyncCodex(build_config(resolved, config_overrides=overrides)) as codex:
             thread, resumed, fallback = await open_thread(codex, cwd=resolved, model=model, ephemeral=False, resume_thread_id=tid, developer_instructions=note)
             order, meta = await _json_turn(thread, "packer", json.dumps(payload, ensure_ascii=False), EXEC_ORDER_SCHEMA, cwd=resolved, model=model, effort=packer_effort, timeout_sec=timeout_sec, resumed=resumed, fallback=fallback)
-        return {"success": True, "resumed_packer": True, "thread_id": getattr(thread, "id", None), "plan": plan, "exec_order": order, "telemetry": {"packer": meta}}
+        if plan.get("needs_user_approval"):
+            order["needs_user_approval"] = True
+        return {"success": True, "resumed_packer": resumed, "thread_id": getattr(thread, "id", None), "plan": plan, "exec_order": order, "telemetry": {"packer": meta}}
     except asyncio.TimeoutError:
         return {"success": False, "failed_role": "packer", "auth_expired": False, "error": f"packer timeout after {timeout_sec}s"}
     except Exception as exc:
@@ -176,9 +185,12 @@ def main() -> int:
     ap.add_argument("--session", default=""); ap.add_argument("--reset", action="store_true")
     ap.add_argument("--resume-packer", action="store_true"); ap.add_argument("--evidence-file", default="")
     ap.add_argument("--state-file", default=""); ap.add_argument("--model", default=None)
+    ap.add_argument("--home", default=None)
     ap.add_argument("--effort", default=None); ap.add_argument("--packer-effort", default="low")
     ap.add_argument("--timeout", type=int, default=120); ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
+    if args.home:
+        os.environ["CODEX_HOME"] = str(Path(args.home).expanduser().resolve())
 
     state_path = Path(args.state_file) if args.state_file else None
     if args.resume_packer:

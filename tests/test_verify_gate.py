@@ -21,6 +21,26 @@ def _init_repo(repo_dir: Path) -> None:
     subprocess.run(["git", "commit", "-m", "init"], cwd=str(repo_dir), check=True, capture_output=True)
 
 
+def test_worktree_collisions_preserve_existing_work(tmp_path):
+    import pytest
+
+    repo = tmp_path / "repo"
+    _init_repo(repo)
+    wm = WorktreeManager(str(repo), str(tmp_path / "wts"))
+    existing = Path(wm.create_worktree("active", "feature"))
+    note = existing / "pending.txt"
+    note.write_text("pending", encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        wm.create_worktree("active", "other")
+    with pytest.raises(FileExistsError):
+        wm.create_worktree("other", "feature")
+    with pytest.raises(ValueError):
+        wm.create_worktree("../escape", "outside")
+    assert note.read_text(encoding="utf-8") == "pending"
+    assert wm._branch_exists("feature") and not wm._branch_exists("other")
+    assert wm.remove_worktree("active")
+
+
 def test_happy_path_verify_gate_and_stage_branches(tmp_path):
     """Happy Path: clean branch + APPROVE passes; stage_branches stages without touching main, then merges."""
     repo = tmp_path / "repo"
